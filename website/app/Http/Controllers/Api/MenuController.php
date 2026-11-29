@@ -25,7 +25,8 @@ class MenuController extends Controller
             'logo' => asset('images/brand/logo.png'),
             'instagram' => 'https://instagram.com/rabeeemaratmandi',
             // this server has customer accounts (sign in with a code); older servers lack it
-            'accounts' => true,
+            // sign-in shows in the app only once codes can reach phones (MSG91 keys set, or a test code locally)
+            'accounts' => config('otp.driver') === 'msg91' ? filled(config('otp.msg91.auth_key')) && filled(config('otp.msg91.template_id')) : filled(config('otp.test_code')),
             // points and first-order discount rules (set in Admin > Settings)
             'loyalty' => \App\Services\LoyaltyService::forApp(null),
         ];
