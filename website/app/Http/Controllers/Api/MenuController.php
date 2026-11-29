@@ -24,6 +24,8 @@ class MenuController extends Controller
             'hero_video' => asset('images/brand/hero.mp4'),
             'logo' => asset('images/brand/logo.png'),
             'instagram' => 'https://instagram.com/rabeeemaratmandi',
+            // this server has customer accounts (sign in with a code); older servers lack it
+            'accounts' => true,
         ];
     }
 

@@ -139,6 +139,7 @@ const Map<String, Map<String, String>> _s = {
   'pickup_from': {'ar': 'استلام من الفرع', 'en': 'Pick up at a branch'},
   'gate_pickup_sub': {'ar': 'بتجي تاخد طلبك بنفسك', 'en': 'Collect your order yourself'},
   'deliver_to': {'ar': 'التوصيل إلى', 'en': 'Deliver to'},
+  'accounts_soon': {'ar': 'تسجيل الدخول رح يكون متاح قريبًا', 'en': 'Signing in will be available soon'},
 };
 
 String tr(String key, String lang) => _s[key]?[lang] ?? _s[key]?['ar'] ?? key;

@@ -96,7 +96,9 @@ class _AccountScreenState extends State<AccountScreen> {
       appBar: AppBar(title: Text(tr('account', l)), actions: [
         TextButton(onPressed: s.toggleLang, child: Text(tr('language', l))),
       ]),
-      body: c == null ? _guest(context, l) : RefreshIndicator(onRefresh: () async {
+      body: !s.config.accounts && c == null
+          ? Center(child: Padding(padding: const EdgeInsets.all(28), child: Text(tr('accounts_soon', l), textAlign: TextAlign.center, style: const TextStyle(color: Brand.muted, fontSize: 16))))
+          : c == null ? _guest(context, l) : RefreshIndicator(onRefresh: () async {
         await s.refreshMe();
         await _load();
       }, child: _signedIn(context, s, c, l)),

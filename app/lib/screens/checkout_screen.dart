@@ -163,6 +163,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget _placeCard(AppState s, String l) {
     final areas = s.areas;
     if (_area != null && !areas.any((a) => a.id == _area)) _area = null;
+    if (areas.isEmpty) _placeBy = 'map'; // server without area lists yet
     final branchOf = _placeBy == 'area'
         ? areas.where((a) => a.id == _area).map((a) => a.branchId).firstOrNull
         : (_pin != null ? s.nearestBranch(_pin!) : null);
@@ -170,7 +171,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(tr('where_deliver', l), style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.brown)),
       const SizedBox(height: 8),
-      SegmentedButton<String>(
+      if (areas.isNotEmpty)
+        SegmentedButton<String>(
         segments: [
           ButtonSegment(value: 'map', icon: const Icon(Icons.map_outlined), label: Text(tr('by_map', l))),
           ButtonSegment(value: 'area', icon: const Icon(Icons.list_alt), label: Text(tr('by_area', l))),
@@ -182,7 +184,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           _syncBranch(s);
         }),
       ),
-      const SizedBox(height: 10),
+      if (areas.isNotEmpty) const SizedBox(height: 10),
       if (_placeBy == 'map')
         _pinTile(s, l)
       else

@@ -170,8 +170,11 @@ class AppConfig {
   final List<String> payments;
   /// False while the owner has paused new orders from the admin.
   final bool takingOrders;
+  /// The server has customer accounts (sign in with a code). Until it is updated, the app
+  /// lets people order as guests.
+  final bool accounts;
   AppConfig(this.cardPayment, this.instagram,
-      {this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true});
+      {this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false});
 
   factory AppConfig.fromJson(Map<String, dynamic> j) {
     final h = (j['hours'] as Map?) ?? {};
@@ -181,7 +184,8 @@ class AppConfig {
         payments: j['payment_methods'] is List
             ? (j['payment_methods'] as List).map((e) => '$e').toList()
             : [if (j['card_payment'] == true) 'card', 'whatsapp'],
-        takingOrders: j['taking_orders'] != false);
+        takingOrders: j['taking_orders'] != false,
+        accounts: j['accounts'] == true);
   }
 }
 

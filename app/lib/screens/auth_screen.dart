@@ -15,7 +15,9 @@ class AuthScreen extends StatefulWidget {
 
   /// Opens the sign-in screen; true when the customer is signed in afterwards.
   static Future<bool> open(BuildContext context, {String? reason}) async {
-    if (AppScope.read(context).signedIn) return true;
+    final s = AppScope.read(context);
+    // signed in already, or the server has no accounts yet: carry on as a guest
+    if (s.signedIn || !s.config.accounts) return true;
     final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => AuthScreen(reason: reason)));
     return ok == true;
   }

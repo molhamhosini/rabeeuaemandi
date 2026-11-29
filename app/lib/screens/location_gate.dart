@@ -145,7 +145,8 @@ class _LocationGateState extends State<LocationGate> {
             onTap: _locating ? null : _useMyLocation,
           ),
           _Option(key: const Key('gate-map'), icon: Icons.map_outlined, title: tr('set_on_map', l), subtitle: tr('gate_map_sub', l), onTap: _onMap),
-          _Option(key: const Key('gate-area'), icon: Icons.list_alt, title: tr('by_area', l), subtitle: tr('gate_area_sub', l), onTap: _pickArea),
+          if (s.areas.isNotEmpty)
+            _Option(key: const Key('gate-area'), icon: Icons.list_alt, title: tr('by_area', l), subtitle: tr('gate_area_sub', l), onTap: _pickArea),
           _Option(key: const Key('gate-pickup'), icon: Icons.storefront_outlined, title: tr('pickup_from', l), subtitle: tr('gate_pickup_sub', l), onTap: _pickup),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Brand.red, fontWeight: FontWeight.w600))),
         ]),
