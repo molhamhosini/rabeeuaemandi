@@ -87,7 +87,7 @@ return [
     'install_app' => 'Get the app',
     'admin' => [
         'addon_groups' => 'Extra choices (rice type, serving, extras)', 'addon_hint' => 'One choice per line: Arabic name | English name | extra price. Leave the price empty if free. Clear the group name to remove it.',
-        'group_name_ar' => 'Group name in Arabic', 'group_name_en' => 'Group name in English, e.g. Rice type', 'multiple' => 'Customer can pick several',
+        'group_name_ar' => 'Group name in Arabic', 'group_name_en' => 'Group name in English, e.g. Rice type', 'multiple' => 'Customer can pick several', 'max_qty' => 'Counter, max',
         'addon_lines_ph' => "مندي | Mandi\nمكس | Mixed\nروب إضافي | Extra yogurt | 2",
         'title' => 'Dashboard', 'login' => 'Log in', 'email' => 'Email', 'password' => 'Password', 'logout' => 'Log out',
         'bad_login' => 'Wrong email or password', 'saved' => 'Saved', 'orders' => 'Orders', 'menu' => 'Menu', 'branches' => 'Branches',
@@ -100,4 +100,15 @@ return [
         'hours_ar' => 'Hours (Arabic)', 'hours_en' => 'Hours (English)', 'delivery_fee' => 'Delivery fee', 'min_order' => 'Minimum order',
         'address_ar' => 'Address (Arabic)', 'address_en' => 'Address (English)', 'view_site' => 'View site', 'no_orders' => 'No orders yet',
     ],
+    'auth' => [
+        'bad_phone' => 'Enter a valid UAE mobile number, like 050 123 4567',
+        'wait' => 'Please wait :seconds seconds before asking for a new code',
+        'too_many' => 'Too many codes requested. Please try again in an hour',
+        'send_failed' => 'We could not send the code right now. Please try again shortly or call us',
+        'bad_code' => 'The code is wrong or has expired',
+    ],
+    'area_required' => 'Pick your area or set your location on the map',
+    'area_unknown' => 'This area is not in our list',
+    'area_other_branch' => ':area is served by :branch',
+    'too_many' => ':group for :item: at most :max',
 ];

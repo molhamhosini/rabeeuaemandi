@@ -1,18 +1,21 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import 'api.dart';
 import 'app_state.dart';
+import 'screens/account_screen.dart';
 import 'screens/branches_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/location_gate.dart';
 import 'screens/menu_screen.dart';
+import 'screens/splash_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final state = AppState(Api())..init();
-  runApp(AppScope(state: state, child: const RabeeApp()));
+  runApp(ChangeNotifierProvider(create: (_) => AppState(Api())..init(), child: const RabeeApp()));
 }
 
 class RabeeApp extends StatelessWidget {
@@ -45,6 +48,12 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int tab = 0;
   String? menuCategory;
+  /// The splash video plays to the end (or a tap skips it), then waits until the menu has loaded.
+  bool _splashTimeUp = false;
+
+  late final _splash = SplashScreen(onDone: () {
+    if (mounted) setState(() => _splashTimeUp = true);
+  });
 
   void setTab(int t, {String? category}) => setState(() {
         tab = t;
@@ -55,8 +64,12 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final l = s.lang;
+    final loaded = !(s.loading && s.categories.isEmpty);
+    if (!_splashTimeUp || (!loaded && s.error == null)) return _splash;
+    // first run: ask where to deliver before showing the menu
+    if (s.place == null && s.categories.isNotEmpty) return const LocationGate(firstRun: true);
     final Widget body;
-    if (s.loading && s.categories.isEmpty) {
+    if (!loaded) {
       body = const Center(child: CircularProgressIndicator(color: Brand.gold));
     } else if (s.error != null && s.categories.isEmpty) {
       body = Center(
@@ -74,6 +87,7 @@ class _ShellState extends State<Shell> {
         MenuScreen(initialCategory: menuCategory),
         const CartScreen(),
         const BranchesScreen(),
+        const AccountScreen(),
       ]);
     }
     return Scaffold(
@@ -90,6 +104,7 @@ class _ShellState extends State<Shell> {
             label: tr('cart', l),
           ),
           NavigationDestination(icon: const Icon(Icons.storefront_outlined), selectedIcon: const Icon(Icons.storefront), label: tr('branches', l)),
+          NavigationDestination(icon: const Icon(Icons.person_outline_rounded), selectedIcon: const Icon(Icons.person_rounded), label: tr('account', l)),
         ],
       ),
     );

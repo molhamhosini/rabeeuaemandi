@@ -8,14 +8,24 @@ class Order extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['scheduled_at' => 'datetime', 'subtotal' => 'decimal:2', 'delivery_fee' => 'decimal:2', 'total' => 'decimal:2'];
+    protected $casts = ['scheduled_at' => 'datetime', 'subtotal' => 'decimal:2', 'delivery_fee' => 'decimal:2', 'total' => 'decimal:2', 'discount' => 'decimal:2', 'points_value' => 'decimal:2'];
 
     public function branch() { return $this->belongsTo(Branch::class); }
+
+    public function area() { return $this->belongsTo(Area::class); }
+
+    public function customer() { return $this->belongsTo(Customer::class); }
 
     public function items() { return $this->hasMany(OrderItem::class); }
 
     // the link to an order uses the random code, so nobody can open other people's orders by counting
     public function getRouteKeyName(): string { return 'code'; }
+
+    /** Google Maps link to the customer's pin, or null when they did not drop one. */
+    public function getMapUrlAttribute(): ?string
+    {
+        return $this->lat !== null && $this->lng !== null ? 'https://maps.google.com/?q='.(float) $this->lat.','.(float) $this->lng : null;
+    }
 
     /** Order number people see and say on the phone: 00001, 00002, ... */
     public function getNumberAttribute(): string
@@ -40,8 +50,15 @@ class Order extends Model
             'payment_method' => $this->payment_method,
             'payment_status' => $this->payment_status,
             'fulfillment' => $this->fulfillment,
+            'address' => $this->address,
+            'area' => $this->area ? ['id' => $this->area->id, 'name' => ['ar' => $this->area->name_ar, 'en' => $this->area->name_en]] : null,
+            'location' => $this->lat !== null ? ['lat' => (float) $this->lat, 'lng' => (float) $this->lng] : null,
             'subtotal' => (float) $this->subtotal,
             'delivery_fee' => (float) $this->delivery_fee,
+            'discount' => (float) $this->discount,
+            'points_used' => (int) $this->points_used,
+            'points_value' => (float) $this->points_value,
+            'points_earned' => $this->points_earned,
             'total' => (float) $this->total,
             'branch' => ['id' => $this->branch_id, 'name' => ['ar' => $this->branch->name_ar, 'en' => $this->branch->name_en]],
             'items' => $this->items->map(fn ($i) => [

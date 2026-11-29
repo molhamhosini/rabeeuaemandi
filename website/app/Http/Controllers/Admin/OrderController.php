@@ -94,6 +94,8 @@ class OrderController extends Controller
             'status' => 'required|in:new,confirmed,preparing,out_for_delivery,completed,cancelled',
             'payment_status' => 'nullable|in:unpaid,pending,paid,failed,refunded',
         ]));
+        // completed orders earn points; cancelled ones give back spent points
+        \App\Services\LoyaltyService::onStatus($order);
         if ($request->wantsJson()) {
             return response()->json(['ok' => true, 'status' => $order->status]);
         }

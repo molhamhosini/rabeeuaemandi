@@ -24,12 +24,17 @@ class MenuController extends Controller
             'hero_video' => asset('images/brand/hero.mp4'),
             'logo' => asset('images/brand/logo.png'),
             'instagram' => 'https://instagram.com/rabeeemaratmandi',
+            // this server has customer accounts (sign in with a code); older servers lack it
+            // sign-in shows in the app only once codes can reach phones (MSG91 keys set, or a test code locally)
+            'accounts' => config('otp.driver') === 'msg91' ? filled(config('otp.msg91.auth_key')) && filled(config('otp.msg91.template_id')) : filled(config('otp.test_code')),
+            // points and first-order discount rules (set in Admin > Settings)
+            'loyalty' => \App\Services\LoyaltyService::forApp(null),
         ];
     }
 
     public function branches()
     {
-        return Branch::active()->get()->map(fn ($b) => [
+        return Branch::active()->with(['areas' => fn ($q) => $q->where('is_active', true)])->get()->map(fn ($b) => [
             'id' => $b->id,
             'slug' => $b->slug,
             'name' => ['ar' => $b->name_ar, 'en' => $b->name_en],
@@ -38,6 +43,9 @@ class MenuController extends Controller
             'whatsapp' => $b->whatsapp,
             'map_url' => $b->map_url,
             'delivery_fee' => (float) $b->delivery_fee,
+            'location' => $b->lat !== null ? ['lat' => (float) $b->lat, 'lng' => (float) $b->lng] : null,
+            // the areas this branch delivers to
+            'areas' => $b->areas->map(fn ($a) => ['id' => $a->id, 'name' => ['ar' => $a->name_ar, 'en' => $a->name_en]])->values(),
         ]);
     }
 

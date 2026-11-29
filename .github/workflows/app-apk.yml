@@ -1,0 +1,54 @@
+# Builds the Android app (APK) so the owner can install a test copy on a phone.
+# The APK is attached to the workflow run as an artifact, and also committed to the
+# claude/apk-builds branch so it can be fetched with plain git and shared with the owner.
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['app/**', '.github/workflows/app-apk.yml']
+
+permissions:
+  contents: write # to push the APK to the claude/apk-builds branch
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21' # Android lint calls List.removeLast(), which needs Java 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build APK
+        run: flutter build apk --release
+      - name: Name the file
+        run: cp build/app/outputs/flutter-apk/app-release.apk "build/rabee-app-${GITHUB_SHA::7}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rabee-app-apk
+          path: app/build/rabee-app-*.apk
+      - name: Keep the APK on the claude/apk-builds branch
+        run: |
+          mkdir -p /tmp/apk && cp build/rabee-app-*.apk /tmp/apk/rabee-app-latest.apk
+          cd /tmp/apk
+          git init -q -b claude/apk-builds
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          echo "Test APK built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA}" > README.txt
+          git add . && git commit -q -m "APK from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" claude/apk-builds

@@ -11,7 +11,7 @@ class ItemAddonGroup extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['multiple' => 'boolean', 'required' => 'boolean'];
+    protected $casts = ['multiple' => 'boolean', 'required' => 'boolean', 'max_qty' => 'integer'];
 
     public function item() { return $this->belongsTo(Item::class); }
 
@@ -23,6 +23,7 @@ class ItemAddonGroup extends Model
             'id' => $this->id,
             'name' => ['ar' => $this->name_ar, 'en' => $this->name_en],
             'multiple' => $this->multiple,
+            'max_qty' => (int) $this->max_qty, // above 0: a counter, e.g. 1 to 8 plates
             'required' => $this->required,
             'addons' => $this->addons->map(fn ($a) => [
                 'id' => $a->id, 'name' => ['ar' => $a->name_ar, 'en' => $a->name_en], 'price' => (float) $a->price,

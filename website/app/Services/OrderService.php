@@ -23,6 +23,10 @@ class OrderService
             'fulfillment' => 'required|in:delivery,pickup',
             'address' => 'required_if:fulfillment,delivery|nullable|string|max:300',
             'notes' => 'nullable|string|max:500',
+            'area_id' => 'nullable|integer|exists:areas,id',
+            // map pin from the app; must be inside the UAE
+            'lat' => 'nullable|numeric|between:22,26.5|required_with:lng',
+            'lng' => 'nullable|numeric|between:51,56.5|required_with:lat',
             // local Abu Dhabi time from the form, e.g. 2026-11-28T19:30; empty = as soon as possible
             'scheduled_at' => 'nullable|date_format:Y-m-d\TH:i',
             'payment_method' => 'required|in:cash,card,whatsapp',
@@ -32,6 +36,8 @@ class OrderService
             'items.*.addon_ids' => 'nullable|array|max:30',
             'items.*.addon_ids.*' => 'integer',
             'items.*.quantity' => 'required|integer|min:1|max:50',
+            // points the signed-in customer wants to spend on this order
+            'use_points' => 'nullable|integer|min:0|max:10000000',
         ];
     }
 
@@ -132,8 +138,19 @@ class OrderService
         }
 
         $branch = Branch::where('is_active', true)->findOrFail($data['branch_id']);
+        $area = null;
+        if ($data['fulfillment'] === 'delivery') {
+            // the area decides the branch: Al Danah delivers in the city, New Shahamah around Shahamah
+            if (! empty($data['area_id'])) {
+                $area = \App\Models\Area::where('is_active', true)->find($data['area_id'])
+                    ?? throw ValidationException::withMessages(['area_id' => __('site.area_unknown')]);
+                if ($area->branch_id !== $branch->id) {
+                    throw ValidationException::withMessages(['area_id' => __('site.area_other_branch', ['area' => $area->tr('name'), 'branch' => $area->branch->tr('name')])]);
+                }
+            }
+        }
 
-        return DB::transaction(function () use ($data, $branch, $source) {
+        return DB::transaction(function () use ($data, $branch, $source, $area) {
             $lines = [];
             $subtotal = 0;
             $lead = 0;
@@ -171,24 +188,39 @@ class OrderService
             $scheduled = $this->schedule($data['scheduled_at'] ?? null, $lead);
             $fee = $data['fulfillment'] === 'delivery' ? (float) $branch->delivery_fee : 0;
 
+            // signed-in app customers: first-order discount, then points (on what is left of the food)
+            $customer = ! empty($data['customer_id']) ? \App\Models\Customer::lockForUpdate()->find($data['customer_id']) : null;
+            $discount = LoyaltyService::firstOrderDiscount($customer, $subtotal);
+            [$pointsUsed, $pointsValue] = LoyaltyService::redeem($customer, (int) ($data['use_points'] ?? 0), $subtotal - $discount);
+
             $order = Order::create([
                 'code' => strtoupper(Str::random(3)).now()->format('dHis'),
                 'branch_id' => $branch->id,
+                'customer_id' => $data['customer_id'] ?? null,
                 'customer_name' => $data['customer_name'],
                 'customer_phone' => $data['customer_phone'],
                 'fulfillment' => $data['fulfillment'],
                 'address' => $data['address'] ?? null,
+                'area_id' => $area?->id,
+                'lat' => $data['fulfillment'] === 'delivery' ? ($data['lat'] ?? null) : null,
+                'lng' => $data['fulfillment'] === 'delivery' ? ($data['lng'] ?? null) : null,
                 'notes' => $data['notes'] ?? null,
                 'scheduled_at' => $scheduled,
                 'subtotal' => $subtotal,
                 'delivery_fee' => $fee,
-                'total' => $subtotal + $fee,
+                'discount' => $discount,
+                'points_used' => $pointsUsed,
+                'points_value' => $pointsValue,
+                'total' => round($subtotal - $discount - $pointsValue + $fee, 2),
                 'payment_method' => $data['payment_method'],
                 'payment_status' => $data['payment_method'] === 'card' ? 'pending' : 'unpaid',
                 'source' => $source,
                 'locale' => app()->getLocale(),
             ]);
             $order->items()->createMany($lines);
+            if ($pointsUsed > 0) {
+                \App\Models\CustomerPoint::create(['customer_id' => $customer->id, 'order_id' => $order->id, 'points' => -$pointsUsed, 'reason' => 'redeem']);
+            }
 
             return $order->load('items', 'branch');
         });
@@ -215,6 +247,10 @@ class OrderService
         $en = [];
         foreach ($item->addonGroups as $group) {
             $sel = $group->addons->filter(fn ($a) => $counts->has($a->id));
+            // a counter group (e.g. number of plates, 1 to 8 per lamb)
+            if ((int) $group->max_qty > 0 && $sel->sum(fn ($a) => $counts[$a->id]) > (int) $group->max_qty) {
+                throw ValidationException::withMessages(['items' => __('site.too_many', ['group' => $group->name_ar, 'max' => $group->max_qty, 'item' => $item->name_ar])]);
+            }
             if ($group->required && $sel->isEmpty()) {
                 throw ValidationException::withMessages(['items' => __('site.choose_addon', ['group' => $group->name_ar, 'item' => $item->name_ar])]);
             }
@@ -227,12 +263,17 @@ class OrderService
             foreach ($sel as $a) {
                 $n = $counts[$a->id];
                 // only paid extras in a multi-choice group can be counted (2 chutney); a rice type is picked once
-                if ($n > 1 && (! $group->multiple || (float) $a->price <= 0 || $n > 10)) {
+                if ($n > 1 && (int) $group->max_qty === 0 && (! $group->multiple || (float) $a->price <= 0 || $n > 10)) {
                     throw ValidationException::withMessages(['items' => __('site.bad_addon', ['item' => $item->name_ar])]);
                 }
                 $chosen[] = ['id' => $a->id, 'group_ar' => $group->name_ar, 'group_en' => $group->name_en,
                     'name_ar' => $a->name_ar, 'name_en' => $a->name_en, 'price' => (float) $a->price, 'qty' => $n];
                 $extra += (float) $a->price * $n;
+                if ((int) $group->max_qty > 0 && $group->addons->count() === 1) {
+                    // a plain counter reads "Number of plates: 3"
+                    $partsAr[] = $partsEn[] = (string) $n;
+                    continue;
+                }
                 $partsAr[] = $a->name_ar.($n > 1 ? ' ×'.$n : '');
                 $partsEn[] = $a->name_en.($n > 1 ? ' ×'.$n : '');
             }
@@ -260,12 +301,15 @@ class OrderService
             }
         }
         $lines[] = '';
+        if ((float) $order->discount > 0) $lines[] = ($ar ? 'خصم أول طلب: -' : 'First-order discount: -').self::money($order->discount).' AED';
+        if ($order->points_used > 0) $lines[] = ($ar ? 'خصم النقاط ('.$order->points_used.' نقطة): -' : 'Points ('.$order->points_used.'): -').self::money($order->points_value).' AED';
         $lines[] = ($ar ? 'الإجمالي: ' : 'Total: ').self::money($order->total).' AED';
         $lines[] = ($ar ? 'الاسم: ' : 'Name: ').$order->customer_name;
         $lines[] = ($ar ? 'الهاتف: ' : 'Phone: ').$order->customer_phone;
         $lines[] = $order->fulfillment === 'delivery'
-            ? ($ar ? 'توصيل إلى: ' : 'Deliver to: ').$order->address
+            ? ($ar ? 'توصيل إلى: ' : 'Deliver to: ').($order->area ? ($ar ? $order->area->name_ar : $order->area->name_en).' - ' : '').$order->address
             : ($ar ? 'استلام من المطعم' : 'Pickup from restaurant');
+        if ($order->map_url) $lines[] = ($ar ? 'الموقع على الخريطة: ' : 'Location on map: ').$order->map_url;
         if ($order->notes) $lines[] = ($ar ? 'ملاحظات: ' : 'Notes: ').$order->notes;
 
         return 'https://wa.me/'.$order->branch->whatsapp.'?text='.rawurlencode(implode("\n", $lines));
@@ -303,6 +347,14 @@ class OrderService
             $form["line_items[$n][price_data][product_data][name]"] = $ar ? 'رسوم التوصيل' : 'Delivery fee';
         }
 
+        // Stripe has no negative lines: with a discount or points, charge one line for the total
+        if ((float) $order->discount > 0 || (float) $order->points_value > 0) {
+            $form = array_filter($form, fn ($k) => ! str_starts_with($k, 'line_items'), ARRAY_FILTER_USE_KEY);
+            $form['line_items[0][quantity]'] = 1;
+            $form['line_items[0][price_data][currency]'] = $currency;
+            $form['line_items[0][price_data][unit_amount]'] = (int) round($order->total * 100);
+            $form['line_items[0][price_data][product_data][name]'] = ($ar ? 'طلب رقم ' : 'Order #').$order->number;
+        }
         $res = Http::asForm()->withToken(config('services.stripe.secret'))
             ->post('https://api.stripe.com/v1/checkout/sessions', $form)->throw()->json();
 

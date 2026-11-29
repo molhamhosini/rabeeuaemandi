@@ -90,10 +90,6 @@ class DatabaseSeeder extends Seeder
         return match (true) {
             $category === 'banquets' && ! str_contains($item['name_ar'], 'بدون أرز') => [
                 $rice(true),
-                ['طريقة التقديم', 'Serving', false, true, [
-                    ['صحن واحد كبير', 'One large platter', 0],
-                    ['مقسّمة على عدة صحون', 'Split over several plates', 0],
-                ]],
                 $extras,
             ],
             in_array($category, ['lamb', 'chicken'], true) && empty($item['options']) => [$rice(false), $extras],
@@ -129,6 +125,7 @@ class DatabaseSeeder extends Seeder
         foreach ($branches as $b) {
             Branch::updateOrCreate(['slug' => $b['slug']], $b + ['hours_ar' => 'يوميًا', 'hours_en' => 'Daily', 'delivery_fee' => 0]);
         }
+        \App\Support\DeliveryAreas::seed();
 
         $menu = json_decode(file_get_contents(database_path('data/menu.json')), true);
         foreach ($menu['categories'] as $ci => $c) {
@@ -164,5 +161,7 @@ class DatabaseSeeder extends Seeder
                 }
             }
         }
+        // banquets and cooking service: number of plates (1 to 8 per lamb)
+        \App\Support\PlateCounter::apply();
     }
 }

@@ -39,6 +39,35 @@
   </div>
 
   <div class="card set-sec">
+    <h3>{{ __('admin.set.loyalty') }}</h3>
+    <p class="sub">{{ __('admin.set.loyalty_sub') }}</p>
+    <div class="sw"><span><b>{{ __('admin.set.loyalty_on') }}</b></span>
+      <label class="toggle"><input type="checkbox" name="loyalty_enabled" value="1" @checked(old('loyalty_enabled', $loyalty['enabled']))><i></i></label></div>
+    <div class="two">
+      <div class="field"><label>{{ __('admin.set.loyalty_earn') }}</label><input type="number" name="loyalty_earn" min="0" step="0.1" value="{{ old('loyalty_earn', $loyalty['earn_per_aed']) }}" dir="ltr"></div>
+      <div class="field"><label>{{ __('admin.set.loyalty_value') }}</label><input type="number" name="loyalty_value" min="0" step="0.01" value="{{ old('loyalty_value', $loyalty['point_value']) }}" dir="ltr"></div>
+      <div class="field"><label>{{ __('admin.set.loyalty_min') }}</label><input type="number" name="loyalty_min" min="0" value="{{ old('loyalty_min', $loyalty['min_redeem']) }}" dir="ltr"></div>
+      <div class="field"><label>{{ __('admin.set.loyalty_max') }}</label><input type="number" name="loyalty_max_percent" min="0" max="100" value="{{ old('loyalty_max_percent', $loyalty['max_percent']) }}" dir="ltr"></div>
+    </div>
+    <p class="sub" id="loyalty-example">{{ __('admin.set.loyalty_example', ['earn' => (int) round(100 * $loyalty['earn_per_aed']), 'pts' => $loyalty['min_redeem'], 'aed' => rtrim(rtrim(number_format($loyalty['min_redeem'] * $loyalty['point_value'], 2), '0'), '.')]) }}</p>
+  </div>
+
+  <div class="card set-sec">
+    <h3>{{ __('admin.set.first') }}</h3>
+    <p class="sub">{{ __('admin.set.first_sub') }}</p>
+    <div class="sw"><span><b>{{ __('admin.set.first_on') }}</b></span>
+      <label class="toggle"><input type="checkbox" name="first_enabled" value="1" @checked(old('first_enabled', $first['enabled']))><i></i></label></div>
+    <div class="two">
+      <div class="field"><label>{{ __('admin.set.first_type') }}</label><select name="first_type">
+        <option value="percent" @selected(old('first_type', $first['type']) === 'percent')>{{ __('admin.set.first_percent') }}</option>
+        <option value="fixed" @selected(old('first_type', $first['type']) === 'fixed')>{{ __('admin.set.first_fixed') }}</option></select></div>
+      <div class="field"><label>{{ __('admin.set.first_value') }}</label><input type="number" name="first_value" min="0" step="0.5" value="{{ old('first_value', $first['value']) }}" dir="ltr"></div>
+      <div class="field"><label>{{ __('admin.set.first_max') }}</label><input type="number" name="first_max" min="0" step="1" value="{{ old('first_max', $first['max']) }}" dir="ltr"><small style="color:var(--muted)">{{ __('admin.set.first_max_hint') }}</small></div>
+      <div class="field"><label>{{ __('admin.set.first_min') }}</label><input type="number" name="first_min" min="0" step="1" value="{{ old('first_min', $first['min_subtotal']) }}" dir="ltr"></div>
+    </div>
+  </div>
+
+  <div class="card set-sec">
     <h3>{{ __('admin.set.receipt') }}</h3>
     <div class="two">
       <div class="field"><label>{{ __('admin.set.paper') }}</label><select name="paper">@foreach([80, 58] as $w)<option value="{{ $w }}" @selected((int) old('paper', $receipt['paper']) === $w)>{{ $w }} mm</option>@endforeach</select></div>
