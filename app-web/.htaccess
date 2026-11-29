@@ -1,0 +1,2 @@
+# Flutter web needs .wasm served as application/wasm (Hostinger serves text/plain otherwise)
+AddType application/wasm .wasm
