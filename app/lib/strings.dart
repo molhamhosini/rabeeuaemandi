@@ -53,6 +53,8 @@ const Map<String, Map<String, String>> _s = {
   'submit_card': {'ar': 'ادفع الآن', 'en': 'Pay now'},
   'submit_wa': {'ar': 'أرسل الطلب عبر واتساب', 'en': 'Send order on WhatsApp'},
   'required': {'ar': 'مطلوب', 'en': 'Required'},
+  'max': {'ar': 'الحد الأعلى', 'en': 'Up to'},
+  'close': {'ar': 'إغلاق', 'en': 'Close'},
   'when': {'ar': 'موعد الطلب', 'en': 'Order time'},
   'asap': {'ar': 'بأسرع وقت', 'en': 'As soon as possible'},
   'asap_sub': {'ar': 'يوصلك خلال 30 دقيقة تقريبًا', 'en': 'Arrives in about 30 minutes'},

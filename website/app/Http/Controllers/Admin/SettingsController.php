@@ -25,6 +25,8 @@ class SettingsController extends Controller
             ],
             'stripe' => filled(config('services.stripe.secret')),
             'receipt' => self::receipt(),
+            'loyalty' => \App\Services\LoyaltyService::points(),
+            'first' => \App\Services\LoyaltyService::firstOrder(),
         ]);
     }
 
@@ -41,7 +43,18 @@ class SettingsController extends Controller
             'paper' => 'required|in:80,58',
             'receipt_footer' => 'nullable|string|max:200',
             'auto_print' => 'nullable|boolean',
+            'loyalty_earn' => 'nullable|numeric|min:0|max:100',
+            'loyalty_value' => 'nullable|numeric|min:0|max:100',
+            'loyalty_min' => 'nullable|integer|min:0|max:1000000',
+            'loyalty_max_percent' => 'nullable|integer|min:0|max:100',
+            'first_type' => 'nullable|in:percent,fixed',
+            'first_value' => 'nullable|numeric|min:0|max:10000',
+            'first_max' => 'nullable|numeric|min:0|max:10000',
+            'first_min' => 'nullable|numeric|min:0|max:100000',
         ]);
+        if (($data['first_type'] ?? 'percent') === 'percent' && (float) ($data['first_value'] ?? 0) > 100) {
+            return back()->withErrors(['first_value' => __('admin.set.percent_max')])->withInput();
+        }
         // choices go every 30 minutes, so the times must be on the hour or half hour
         foreach (['open', 'last'] as $k) {
             if ((int) substr($data[$k], 3) % 30 !== 0) {
@@ -64,6 +77,22 @@ class SettingsController extends Controller
         Setting::put('receipt.paper', (int) $data['paper']);
         Setting::put('receipt.footer', (string) ($data['receipt_footer'] ?? ''));
         Setting::put('receipt.auto_print', $request->boolean('auto_print'));
+
+        // points and first-order discount for signed-in app customers
+        if ($request->has('loyalty_earn')) {
+            Setting::put('loyalty.enabled', $request->boolean('loyalty_enabled'));
+            Setting::put('loyalty.earn_per_aed', (float) $data['loyalty_earn']);
+            Setting::put('loyalty.point_value', (float) $data['loyalty_value']);
+            Setting::put('loyalty.min_redeem', (int) $data['loyalty_min']);
+            Setting::put('loyalty.max_percent', (int) $data['loyalty_max_percent']);
+        }
+        if ($request->has('first_value')) {
+            Setting::put('first_order.enabled', $request->boolean('first_enabled'));
+            Setting::put('first_order.type', $data['first_type'] ?? 'percent');
+            Setting::put('first_order.value', (float) $data['first_value']);
+            Setting::put('first_order.max', (float) ($data['first_max'] ?? 0));
+            Setting::put('first_order.min_subtotal', (float) ($data['first_min'] ?? 0));
+        }
 
         return back()->with('ok', __('site.admin.saved'));
     }

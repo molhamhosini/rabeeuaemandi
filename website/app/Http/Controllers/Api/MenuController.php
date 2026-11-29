@@ -26,6 +26,8 @@ class MenuController extends Controller
             'instagram' => 'https://instagram.com/rabeeemaratmandi',
             // this server has customer accounts (sign in with a code); older servers lack it
             'accounts' => true,
+            // points and first-order discount rules (set in Admin > Settings)
+            'loyalty' => \App\Services\LoyaltyService::forApp(null),
         ];
     }
 

@@ -13,6 +13,8 @@ class Customer extends Model
 
     public function orders() { return $this->hasMany(Order::class)->latest('id'); }
 
+    public function points() { return $this->hasMany(CustomerPoint::class); }
+
     public function tokens() { return $this->hasMany(CustomerToken::class); }
 
     /**
@@ -55,6 +57,8 @@ class Customer extends Model
             'location' => $this->lat !== null ? ['lat' => (float) $this->lat, 'lng' => (float) $this->lng] : null,
             'branch_id' => $this->branch_id,
             'orders_count' => $this->orders()->count(),
+            'points' => \App\Services\LoyaltyService::balance($this),
+            'first_order' => \App\Services\LoyaltyService::isFirstOrder($this),
         ];
     }
 }

@@ -59,7 +59,7 @@ class OrderingTest extends TestCase
             'items' => [
                 ['item_id' => $lamb->id, 'quantity' => 2, 'price' => 1], // client price must be ignored
                 ['item_id' => $banquet->id, 'option_id' => $goat->id, 'quantity' => 1, 'addon_ids' => [
-                    $addon($banquet, 'Bukhari'), $addon($banquet, 'Zurbian'), $addon($banquet, 'Split over several plates'),
+                    $addon($banquet, 'Bukhari'), $addon($banquet, 'Zurbian'), $addon($banquet, 'Plate'), $addon($banquet, 'Plate'), $addon($banquet, 'Plate'),
                     $addon($banquet, 'Extra yogurt'), $addon($banquet, 'Extra chutney'), $addon($banquet, 'Extra chutney'),
                 ]],
             ],
@@ -94,7 +94,7 @@ class OrderingTest extends TestCase
         $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
         $banquet = Item::where('name_en', 'Mandi')->first();
         $groups = $banquet->addonGroups()->with('addons')->get();
-        $ids = [$groups->firstWhere('name_en', 'Rice type')->addons[0]->id, $groups->firstWhere('name_en', 'Serving')->addons[0]->id];
+        $ids = [$groups->firstWhere('name_en', 'Rice type')->addons[0]->id, $groups->firstWhere('name_en', 'Number of plates')->addons[0]->id];
         $order = fn (?string $at, ?Item $item = null) => $this->postJson('/api/v1/orders', array_filter([
             'branch_id' => Branch::first()->id, 'customer_name' => 'T', 'customer_phone' => '0501234567',
             'fulfillment' => 'pickup', 'payment_method' => 'whatsapp', 'scheduled_at' => $at,
@@ -128,25 +128,26 @@ class OrderingTest extends TestCase
         $order(null, $plate)->assertStatus(422);
     }
 
-    public function test_banquet_needs_rice_and_serving_and_rejects_foreign_addons(): void
+    public function test_banquet_needs_rice_and_plates_and_rejects_foreign_addons(): void
     {
         $banquet = Item::where('name_en', 'Mandi')->first();
         $lamb = Item::where('name_en', 'Mandi Lamb')->first();
         $groups = $banquet->addonGroups()->with('addons')->get();
         $rice = $groups->firstWhere('name_en', 'Rice type')->addons;
-        $serving = $groups->firstWhere('name_en', 'Serving')->addons;
+        $plate = $groups->firstWhere('name_en', 'Number of plates')->addons[0]->id;
         $order = fn (array $ids) => $this->postJson('/api/v1/orders', [
             'branch_id' => Branch::first()->id, 'customer_name' => 'T', 'customer_phone' => '0501234567',
             'fulfillment' => 'pickup', 'payment_method' => 'whatsapp', 'scheduled_at' => now('Asia/Dubai')->addHours(5)->format('Y-m-d\TH:i'),
             'items' => [['item_id' => $banquet->id, 'option_id' => $banquet->options()->value('id'), 'quantity' => 1, 'addon_ids' => $ids]],
         ]);
 
-        $order([$serving[0]->id])->assertStatus(422);                                  // no rice type
-        $order([$rice[0]->id, $serving[0]->id, $serving[1]->id])->assertStatus(422);   // two servings in a pick-one group
-        $order([$rice[0]->id, $rice[0]->id, $serving[0]->id])->assertStatus(422);      // a free choice can't be counted twice
+        $order([$plate])->assertStatus(422);                                           // no rice type
+        $order([$rice[0]->id])->assertStatus(422);                                     // no plates
+        $order([$rice[0]->id, ...array_fill(0, 9, $plate)])->assertStatus(422);       // more than 8 plates
+        $order([$rice[0]->id, $rice[0]->id, $plate])->assertStatus(422);               // a free choice can't be counted twice
         $foreign = $lamb->addonGroups()->with('addons')->first()->addons[0]->id;
-        $order([$rice[0]->id, $serving[0]->id, $foreign])->assertStatus(422);         // choice from another dish
-        $order([$rice[0]->id, $serving[1]->id])->assertCreated();
+        $order([$rice[0]->id, $plate, $foreign])->assertStatus(422);                  // choice from another dish
+        $order([$rice[0]->id, ...array_fill(0, 8, $plate)])->assertCreated();
 
         // rice type is optional on a lamb plate
         $this->postJson('/api/v1/orders', [

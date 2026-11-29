@@ -48,16 +48,12 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int tab = 0;
   String? menuCategory;
-  /// The splash stays at least this long so the logo is seen, then until the menu has loaded.
+  /// The splash video plays to the end (or a tap skips it), then waits until the menu has loaded.
   bool _splashTimeUp = false;
 
-  @override
-  void initState() {
-    super.initState();
-    Future.delayed(const Duration(milliseconds: 1800), () {
-      if (mounted) setState(() => _splashTimeUp = true);
-    });
-  }
+  late final _splash = SplashScreen(onDone: () {
+    if (mounted) setState(() => _splashTimeUp = true);
+  });
 
   void setTab(int t, {String? category}) => setState(() {
         tab = t;
@@ -69,7 +65,7 @@ class _ShellState extends State<Shell> {
     final s = AppScope.of(context);
     final l = s.lang;
     final loaded = !(s.loading && s.categories.isEmpty);
-    if (!_splashTimeUp || (!loaded && s.error == null)) return const SplashScreen();
+    if (!_splashTimeUp || (!loaded && s.error == null)) return _splash;
     // first run: ask where to deliver before showing the menu
     if (s.place == null && s.categories.isNotEmpty) return const LocationGate(firstRun: true);
     final Widget body;

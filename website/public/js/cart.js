@@ -82,7 +82,9 @@
   const plus = v => v > 0 ? `+${money(v)} <small>${esc(S.aed)}</small>` : '';
   const head = (title, required, hint = '') => `<div class="grp-h"><span><b>${esc(title)}</b>${hint ? `<small>${esc(hint)}</small>` : ''}</span><span class="${required ? 'req' : 'opt-l'}">${esc(required ? S.t.required : S.t.optional)}</span></div>`;
   // a paid extra in a multi-choice group is counted (2 chutney); free choices like rice are ticked
-  const counted = (g, a) => g.multiple && a.price > 0;
+  // and a counter group (number of plates) counts every choice, up to the group max
+  const counted = (g, a) => g.max > 0 || (g.multiple && a.price > 0);
+  const startAt = (g, ai) => g.max > 0 && g.required && ai === 0 ? 1 : 0;
 
   function openOptions(item) {
     const groups = item.groups || [];
@@ -95,7 +97,7 @@
           ${item.options.map((o, i) => `<label class="opt"><span class="l"><input type="radio" name="opt" value="${i}" ${i === 0 ? 'checked' : ''}>${esc(o.name)}</span><span class="price">${money(o.price)} <small>${esc(S.aed)}</small></span></label>`).join('')}</div>` : ''}
         ${groups.map((g, gi) => `<div class="grp" data-g="${gi}">${head(g.name, g.required, g.multiple ? S.t.chooseMany : '')}
           ${g.addons.map((a, ai) => counted(g, a)
-            ? `<div class="opt cnt" data-a="${gi}:${ai}"><span class="l">${esc(a.name)} <span class="price">${plus(a.price)}</span></span><span class="qty"><button type="button" data-am aria-label="-">−</button><span data-n>0</span><button type="button" data-ap aria-label="+">+</button></span></div>`
+            ? `<div class="opt cnt${startAt(g, ai) ? ' on' : ''}" data-a="${gi}:${ai}" data-count="${startAt(g, ai)}"><span class="l">${esc(a.name)}${g.max > 0 ? ` <small style="color:var(--muted)">(1 - ${g.max})</small>` : ''} <span class="price">${plus(a.price)}</span></span><span class="qty"><button type="button" data-am aria-label="-">−</button><span data-n>${startAt(g, ai)}</span><button type="button" data-ap aria-label="+">+</button></span></div>`
             : `<label class="opt"><span class="l"><input type="${g.multiple ? 'checkbox' : 'radio'}" name="g${gi}" value="${ai}">${esc(a.name)}</span><span class="price">${plus(a.price)}</span></label>`).join('')}</div>`).join('')}
         <button class="btn btn-primary btn-block" data-confirm style="margin-top:8px"></button>
       </div>`;
@@ -134,7 +136,11 @@
     sheet.onclick = e => {
       const b = e.target.closest('[data-am],[data-ap]'); if (!b) return;
       const r = b.closest('[data-a]');
-      const n = Math.max(0, Math.min(10, (+r.dataset.count || 0) + (b.matches('[data-ap]') ? 1 : -1)));
+      const gi = r.dataset.a.split(':')[0], g = groups[+gi];
+      const others = g.max > 0 ? $$(`[data-a^="${gi}:"]`, sheet).filter(x => x !== r).reduce((t, x) => t + (+x.dataset.count || 0), 0) : 0;
+      const floor = g.max > 0 && g.required && others === 0 ? 1 : 0;
+      const top = g.max > 0 ? g.max - others : 10;
+      const n = Math.max(floor, Math.min(top, (+r.dataset.count || 0) + (b.matches('[data-ap]') ? 1 : -1)));
       r.dataset.count = n; $('[data-n]', r).textContent = n; r.classList.toggle('on', n > 0);
       refresh();
     };

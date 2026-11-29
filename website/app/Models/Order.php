@@ -8,7 +8,7 @@ class Order extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['scheduled_at' => 'datetime', 'subtotal' => 'decimal:2', 'delivery_fee' => 'decimal:2', 'total' => 'decimal:2'];
+    protected $casts = ['scheduled_at' => 'datetime', 'subtotal' => 'decimal:2', 'delivery_fee' => 'decimal:2', 'total' => 'decimal:2', 'discount' => 'decimal:2', 'points_value' => 'decimal:2'];
 
     public function branch() { return $this->belongsTo(Branch::class); }
 
@@ -55,6 +55,10 @@ class Order extends Model
             'location' => $this->lat !== null ? ['lat' => (float) $this->lat, 'lng' => (float) $this->lng] : null,
             'subtotal' => (float) $this->subtotal,
             'delivery_fee' => (float) $this->delivery_fee,
+            'discount' => (float) $this->discount,
+            'points_used' => (int) $this->points_used,
+            'points_value' => (float) $this->points_value,
+            'points_earned' => $this->points_earned,
             'total' => (float) $this->total,
             'branch' => ['id' => $this->branch_id, 'name' => ['ar' => $this->branch->name_ar, 'en' => $this->branch->name_en]],
             'items' => $this->items->map(fn ($i) => [

@@ -87,7 +87,7 @@ return [
     'install_app' => 'حمّل التطبيق',
     'admin' => [
         'addon_groups' => 'خيارات إضافية (نوع الرز، التقديم، الإضافات)', 'addon_hint' => 'كل خيار بسطر: الاسم بالعربي | الاسم بالإنجليزي | السعر الإضافي. اترك السعر فارغًا إذا مجاني. اترك اسم المجموعة فارغًا لحذفها.',
-        'group_name_ar' => 'اسم المجموعة بالعربي، مثل: نوع الرز', 'group_name_en' => 'Group name in English', 'multiple' => 'يقدر يختار أكثر من واحد',
+        'group_name_ar' => 'اسم المجموعة بالعربي، مثل: نوع الرز', 'group_name_en' => 'Group name in English', 'multiple' => 'يقدر يختار أكثر من واحد', 'max_qty' => 'عداد، الحد الأعلى',
         'addon_lines_ph' => "مندي | Mandi\nمكس | Mixed\nروب إضافي | Extra yogurt | 2",
         'title' => 'لوحة التحكم', 'login' => 'تسجيل الدخول', 'email' => 'البريد الإلكتروني', 'password' => 'كلمة المرور', 'logout' => 'خروج',
         'bad_login' => 'بيانات الدخول غير صحيحة', 'saved' => 'تم الحفظ', 'orders' => 'الطلبات', 'menu' => 'القائمة', 'branches' => 'الفروع',
@@ -110,4 +110,5 @@ return [
     'area_required' => 'اختار منطقتك أو حدّد موقعك على الخريطة',
     'area_unknown' => 'المنطقة هاي مو موجودة',
     'area_other_branch' => 'منطقة :area بيوصلها :branch',
+    'too_many' => ':group لـ :item: الحد الأقصى :max',
 ];

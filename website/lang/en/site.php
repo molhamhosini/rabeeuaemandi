@@ -87,7 +87,7 @@ return [
     'install_app' => 'Get the app',
     'admin' => [
         'addon_groups' => 'Extra choices (rice type, serving, extras)', 'addon_hint' => 'One choice per line: Arabic name | English name | extra price. Leave the price empty if free. Clear the group name to remove it.',
-        'group_name_ar' => 'Group name in Arabic', 'group_name_en' => 'Group name in English, e.g. Rice type', 'multiple' => 'Customer can pick several',
+        'group_name_ar' => 'Group name in Arabic', 'group_name_en' => 'Group name in English, e.g. Rice type', 'multiple' => 'Customer can pick several', 'max_qty' => 'Counter, max',
         'addon_lines_ph' => "مندي | Mandi\nمكس | Mixed\nروب إضافي | Extra yogurt | 2",
         'title' => 'Dashboard', 'login' => 'Log in', 'email' => 'Email', 'password' => 'Password', 'logout' => 'Log out',
         'bad_login' => 'Wrong email or password', 'saved' => 'Saved', 'orders' => 'Orders', 'menu' => 'Menu', 'branches' => 'Branches',
@@ -110,4 +110,5 @@ return [
     'area_required' => 'Pick your area or set your location on the map',
     'area_unknown' => 'This area is not in our list',
     'area_other_branch' => ':area is served by :branch',
+    'too_many' => ':group for :item: at most :max',
 ];

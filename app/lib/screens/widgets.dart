@@ -148,14 +148,38 @@ class _OptionSheet extends StatefulWidget {
 
 class _OptionSheetState extends State<_OptionSheet> {
   late ItemOption? selected = widget.item.options.isEmpty ? null : widget.item.options.first;
-  final Map<int, Set<int>> picks = {}; // group id -> addon ids
+  final Map<int, Set<int>> picks = {}; // group id -> ticked addon ids
+  final Map<int, int> counts = {}; // addon id -> how many (plates, extra chutney)
   int? missing; // group id flagged when the customer skipped a required choice
 
+  @override
+  void initState() {
+    super.initState();
+    // a required counter starts at 1 (one plate)
+    for (final g in widget.item.addonGroups) {
+      if (g.isCounter && g.required && g.addons.isNotEmpty) counts[g.addons.first.id] = 1;
+    }
+  }
+
+  int groupCount(AddonGroup g) => g.addons.fold(0, (t, a) => t + (counts[a.id] ?? 0));
+
+  bool picked(AddonGroup g) => (picks[g.id]?.isNotEmpty ?? false) || groupCount(g) > 0;
+
+  // a counted addon repeats once per count, so the server gets its id that many times
   List<Addon> get chosen => [
         for (final g in widget.item.addonGroups)
           for (final a in g.addons)
-            if (picks[g.id]?.contains(a.id) ?? false) a,
+            if (g.counted(a)) ...List.filled(counts[a.id] ?? 0, a) else if (picks[g.id]?.contains(a.id) ?? false) a,
       ];
+
+  void step(AddonGroup g, Addon a, int by) => setState(() {
+        final now = counts[a.id] ?? 0;
+        final others = groupCount(g) - now;
+        final top = g.isCounter ? g.maxQty - others : 10;
+        final floor = g.isCounter && g.required && others == 0 ? 1 : 0;
+        counts[a.id] = (now + by).clamp(floor, top < floor ? floor : top);
+        if (missing == g.id && picked(g)) missing = null;
+      });
 
   double get total => (selected?.price ?? widget.item.price ?? 0) + chosen.fold(0.0, (t, a) => t + a.price);
 
@@ -175,7 +199,7 @@ class _OptionSheetState extends State<_OptionSheet> {
 
   void confirm() {
     for (final g in widget.item.addonGroups) {
-      if (g.required && (picks[g.id]?.isEmpty ?? true)) {
+      if (g.required && !picked(g)) {
         setState(() => missing = g.id);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${tr('pick_required', widget.lang)}: ${g.name.of(widget.lang)}')));
         return;
@@ -228,6 +252,44 @@ class _OptionSheetState extends State<_OptionSheet> {
         ),
       );
 
+  Widget _counter(AddonGroup g, Addon a) {
+    final n = counts[a.id] ?? 0;
+    final l = widget.lang;
+    final others = groupCount(g) - n;
+    final canDown = n > (g.isCounter && g.required && others == 0 ? 1 : 0);
+    final canUp = g.isCounter ? groupCount(g) < g.maxQty : n < 10;
+    Widget btn(IconData icon, bool enabled, int by) => IconButton.filledTonal(
+          onPressed: enabled ? () => step(g, a, by) : null,
+          icon: Icon(icon, size: 20),
+          style: IconButton.styleFrom(backgroundColor: Brand.sand, foregroundColor: Brand.brown, minimumSize: const Size(38, 38)),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: n > 0 ? const Color(0xFFFFF8EA) : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: n > 0 ? Brand.gold : Brand.line, width: 1.5),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (!(g.isCounter && g.addons.length == 1)) Text(a.name.of(l), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              if (g.isCounter)
+                Text('${tr('max', l)} ${g.maxQty}', style: const TextStyle(color: Brand.muted, fontSize: 12))
+              else if (a.price > 0)
+                Text('+${money(a.price)} ${tr('aed', l)}', style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.brown)),
+            ]),
+          ),
+          btn(Icons.remove, canDown, -1),
+          SizedBox(width: 36, child: Text('$n', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+          btn(Icons.add, canUp, 1),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = widget.lang;
@@ -237,7 +299,19 @@ class _OptionSheetState extends State<_OptionSheet> {
         Flexible(
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(24)), child: SizedBox(height: 170, child: DishImage(item, height: 170))),
+              Stack(children: [
+                ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(24)), child: SizedBox(height: 170, child: DishImage(item, height: 170))),
+                PositionedDirectional(
+                  top: 10,
+                  end: 10,
+                  child: IconButton.filled(
+                    tooltip: tr('close', l),
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                    style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.brown, elevation: 2),
+                  ),
+                ),
+              ]),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -252,6 +326,9 @@ class _OptionSheetState extends State<_OptionSheet> {
                   for (final g in item.addonGroups) ...[
                     _head(g.name.of(l), g.required, flagged: missing == g.id),
                     for (final a in g.addons)
+                      if (g.counted(a))
+                        _counter(g, a)
+                      else
                       _choice(
                         on: picks[g.id]?.contains(a.id) ?? false,
                         square: g.multiple,

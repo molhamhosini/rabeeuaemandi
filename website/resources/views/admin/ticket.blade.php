@@ -77,6 +77,8 @@
     <hr>
     <div class="row"><span>{{ __('admin.receipt.subtotal') }}</span><span>{{ $m($order->subtotal) }}</span></div>
     @if((float) $order->delivery_fee > 0)<div class="row"><span>{{ __('admin.receipt.delivery_fee') }}</span><span>{{ $m($order->delivery_fee) }}</span></div>@endif
+      @if((float) $order->discount > 0)<div class="row"><span>{{ __('admin.receipt.first_discount') }}</span><span>-{{ $m($order->discount) }}</span></div>@endif
+      @if($order->points_used > 0)<div class="row"><span>{{ __('admin.receipt.points', ['n' => $order->points_used]) }}</span><span>-{{ $m($order->points_value) }}</span></div>@endif
     <div class="row tot"><span>{{ __('admin.receipt.total') }}</span><span>{{ $m($order->total) }} {{ __('site.aed') }}</span></div>
     <div class="row sm"><span>{{ __('admin.payment') }}</span><span>{{ __('admin.receipt.pay_'.$order->payment_method) }} · {{ $order->payment_status === 'paid' ? __('admin.receipt.paid') : __('admin.receipt.unpaid') }}</span></div>
   @endunless

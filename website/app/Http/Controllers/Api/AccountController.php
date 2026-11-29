@@ -28,6 +28,19 @@ class AccountController extends Controller
         return $customer->toApi();
     }
 
+    /** Points balance and history. */
+    public function points(Request $request)
+    {
+        $c = $request->attributes->get('customer');
+        return [
+            'balance' => \App\Services\LoyaltyService::balance($c),
+            'rules' => \App\Services\LoyaltyService::forApp($c),
+            'history' => $c->points()->with('order:id')->latest('id')->limit(50)->get()->map(fn ($p) => [
+                'points' => $p->points, 'reason' => $p->reason, 'order' => $p->order?->number, 'at' => $p->created_at?->toIso8601String(),
+            ]),
+        ];
+    }
+
     public function orders(Request $request)
     {
         return $request->attributes->get('customer')->orders()->with('items', 'branch')->limit(50)->get()->map->toApi();

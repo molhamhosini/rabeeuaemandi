@@ -67,6 +67,7 @@ class MenuController extends Controller
             'groups.*.name_ar' => 'nullable|string|max:80',
             'groups.*.name_en' => 'nullable|string|max:80',
             'groups.*.lines' => 'nullable|string|max:3000',
+            'groups.*.max_qty' => 'nullable|integer|min:0|max:50',
             'branches' => 'array',
             'branches.*' => 'integer|exists:branches,id',
         ]);
@@ -109,13 +110,15 @@ class MenuController extends Controller
         $sort = 0;
         foreach (array_values($request->input('groups', [])) as $g) {
             if (blank($g['name_ar'] ?? null)) continue;
-            $lines = collect(preg_split('/\R/', (string) ($g['lines'] ?? '')))
+            $lines = collect(preg_split('/\R/u',(string) ($g['lines'] ?? '')))
                 ->map(fn ($l) => array_map('trim', explode('|', $l)))
                 ->filter(fn ($p) => filled($p[0]));
             if ($lines->isEmpty()) continue;
             $group = $item->addonGroups()->create([
                 'name_ar' => $g['name_ar'], 'name_en' => ($g['name_en'] ?? null) ?: $g['name_ar'],
                 'required' => ! empty($g['required']), 'multiple' => ! empty($g['multiple']), 'sort' => $sort++,
+                // above 0 makes the group a counter, e.g. 1 to 8 plates per lamb
+                'max_qty' => max(0, min(50, (int) ($g['max_qty'] ?? 0))),
             ]);
             foreach ($lines->values() as $i => $p) {
                 $group->addons()->create([

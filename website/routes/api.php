@@ -23,5 +23,6 @@ Route::prefix('v1')->group(function () {
         Route::patch('me', [AccountController::class, 'update']);
         Route::delete('me', [AccountController::class, 'destroy']);
         Route::get('me/orders', [AccountController::class, 'orders']);
+        Route::get('me/points', [AccountController::class, 'points']);
     });
 });

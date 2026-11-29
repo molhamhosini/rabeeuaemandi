@@ -18,6 +18,19 @@ class CartLine {
   double get total => unitPrice * qty;
   String get key => lineKey(item, option, addons);
 
+  /// "Mandi, Number of plates: 3, Extra chutney ×2"
+  String addonsLabel(String lang) {
+    final parts = <String>[];
+    for (final g in item.addonGroups) {
+      for (final a in g.addons) {
+        final n = addons.where((x) => x.id == a.id).length;
+        if (n == 0) continue;
+        parts.add(g.isCounter && g.addons.length == 1 ? '${g.name.of(lang)}: $n' : '${a.name.of(lang)}${n > 1 ? ' ×$n' : ''}');
+      }
+    }
+    return parts.join(lang == 'en' ? ', ' : '، ');
+  }
+
   static String lineKey(MenuItem item, ItemOption? option, List<Addon> addons) =>
       '${item.id}:${option?.id ?? ''}:${(addons.map((a) => a.id).toList()..sort()).join(',')}';
 }

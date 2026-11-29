@@ -39,7 +39,7 @@ class CartScreen extends StatelessWidget {
                       Text(line.item.name.of(l), style: const TextStyle(fontWeight: FontWeight.w700)),
                       if (line.option != null) Text(line.option!.name.of(l), style: const TextStyle(color: Brand.muted, fontSize: 13)),
                       if (line.addons.isNotEmpty)
-                        Text(line.addons.map((a) => a.name.of(l)).join(l == 'en' ? ', ' : '، '),
+                        Text(line.addonsLabel(l),
                             style: const TextStyle(color: Brand.gold2, fontSize: 13, fontWeight: FontWeight.w600)),
                       Price(line.unitPrice, size: 14),
                     ]),

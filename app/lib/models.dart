@@ -40,7 +40,14 @@ class AddonGroup {
   final bool multiple;
   final bool required;
   final List<Addon> addons;
-  AddonGroup(this.id, this.name, this.multiple, this.required, this.addons);
+  /// Above 0: a counter with this many at most (number of plates, 1 to 8 per lamb).
+  final int maxQty;
+  AddonGroup(this.id, this.name, this.multiple, this.required, this.addons, [this.maxQty = 0]);
+
+  bool get isCounter => maxQty > 0;
+
+  /// Paid extras in a multi-choice group are counted too (2 chutney); free choices are ticked.
+  bool counted(Addon a) => isCounter || (multiple && a.price > 0);
 
   factory AddonGroup.fromJson(Map<String, dynamic> j) => AddonGroup(
         j['id'] as int,
@@ -48,6 +55,7 @@ class AddonGroup {
         j['multiple'] == true,
         j['required'] == true,
         ((j['addons'] as List?) ?? []).map((a) => Addon.fromJson(a)).toList(),
+        (j['max_qty'] as num?)?.toInt() ?? 0,
       );
 }
 

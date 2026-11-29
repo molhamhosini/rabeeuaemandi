@@ -31,6 +31,8 @@
       @endforeach
       <div class="line"><span>{{ __('admin.receipt.subtotal') }}</span><span>{{ $m($order->subtotal) }}</span></div>
       @if((float) $order->delivery_fee > 0)<div class="line"><span>{{ __('admin.receipt.delivery_fee') }}</span><span>{{ $m($order->delivery_fee) }}</span></div>@endif
+      @if((float) $order->discount > 0)<div class="line"><span>{{ __('admin.receipt.first_discount') }}</span><span>-{{ $m($order->discount) }}</span></div>@endif
+      @if($order->points_used > 0)<div class="line"><span>{{ __('admin.receipt.points', ['n' => $order->points_used]) }}</span><span>-{{ $m($order->points_value) }}</span></div>@endif
       <div class="line" style="font-size:1.15rem"><b>{{ __('site.cart.total') }}</b><b>{{ $m($order->total) }} {{ __('site.aed') }}</b></div>
     </div>
   </div>
