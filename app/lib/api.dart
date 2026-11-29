@@ -62,6 +62,9 @@ class Api {
   Future<List<Map<String, dynamic>>> myOrders(String lang) async =>
       (await _send('GET', 'me/orders', lang) as List).map((o) => Map<String, dynamic>.from(o)).toList();
 
+  /// {balance, history: [{points, reason, order, at}]}
+  Future<Map<String, dynamic>> myPoints(String lang) async => Map<String, dynamic>.from(await _send('GET', 'me/points', lang) as Map);
+
   Future<void> logout(String lang) async => _send('POST', 'auth/logout', lang);
 
   Future<void> deleteAccount(String lang) async => _send('DELETE', 'me', lang);

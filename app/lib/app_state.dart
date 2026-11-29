@@ -248,8 +248,10 @@ class AppState extends ChangeNotifier {
     String? scheduledAt,
     (double, double)? location,
     int? areaId,
+    int usePoints = 0,
   }) =>
       {
+        if (usePoints > 0) 'use_points': usePoints,
         'branch_id': branchId,
         'customer_name': name,
         'customer_phone': phone,

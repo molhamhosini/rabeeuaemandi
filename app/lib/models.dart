@@ -181,8 +181,10 @@ class AppConfig {
   /// The server has customer accounts (sign in with a code). Until it is updated, the app
   /// lets people order as guests.
   final bool accounts;
+  /// Points and first-order discount, as the owner set them in Admin > Settings.
+  final Loyalty loyalty;
   AppConfig(this.cardPayment, this.instagram,
-      {this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false});
+      {this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false, this.loyalty = const Loyalty()});
 
   factory AppConfig.fromJson(Map<String, dynamic> j) {
     final h = (j['hours'] as Map?) ?? {};
@@ -193,8 +195,72 @@ class AppConfig {
             ? (j['payment_methods'] as List).map((e) => '$e').toList()
             : [if (j['card_payment'] == true) 'card', 'whatsapp'],
         takingOrders: j['taking_orders'] != false,
-        accounts: j['accounts'] == true);
+        accounts: j['accounts'] == true,
+        loyalty: j['loyalty'] is Map ? Loyalty.fromJson(j['loyalty']) : const Loyalty());
   }
+}
+
+/// Mirrors the server's LoyaltyService so the checkout can show the discount before ordering.
+/// The server still works out the real amounts.
+class Loyalty {
+  final bool pointsOn;
+  final double earnPerAed, pointValue;
+  final int minRedeem, maxPercent;
+  final bool firstOn;
+  final String firstType; // percent | fixed
+  final double firstValue, firstMax, firstMin;
+  const Loyalty({
+    this.pointsOn = false,
+    this.earnPerAed = 1,
+    this.pointValue = .05,
+    this.minRedeem = 100,
+    this.maxPercent = 50,
+    this.firstOn = false,
+    this.firstType = 'percent',
+    this.firstValue = 0,
+    this.firstMax = 0,
+    this.firstMin = 0,
+  });
+
+  factory Loyalty.fromJson(Map j) {
+    final p = (j['points'] as Map?) ?? {};
+    final f = (j['first_order'] as Map?) ?? {};
+    double d(Object? v, double or) => (v as num?)?.toDouble() ?? or;
+    return Loyalty(
+      pointsOn: p['enabled'] == true,
+      earnPerAed: d(p['earn_per_aed'], 1),
+      pointValue: d(p['point_value'], .05),
+      minRedeem: (p['min_redeem'] as num?)?.toInt() ?? 100,
+      maxPercent: (p['max_percent'] as num?)?.toInt() ?? 50,
+      firstOn: f['enabled'] == true,
+      firstType: '${f['type'] ?? 'percent'}',
+      firstValue: d(f['value'], 0),
+      firstMax: d(f['max'], 0),
+      firstMin: d(f['min_subtotal'], 0),
+    );
+  }
+
+  /// "10%" or "20 AED", for the first-order banner.
+  String firstLabel(String aed) => firstType == 'fixed' ? '${_n(firstValue)} $aed' : '${_n(firstValue)}%';
+  static String _n(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+
+  double firstDiscount(double subtotal, bool eligible) {
+    if (!firstOn || !eligible || firstValue <= 0 || subtotal < firstMin) return 0;
+    var d = firstType == 'fixed' ? firstValue : subtotal * firstValue / 100;
+    if (firstType != 'fixed' && firstMax > 0 && d > firstMax) d = firstMax;
+    return d > subtotal ? subtotal : (d * 100).roundToDouble() / 100;
+  }
+
+  /// Points that can be spent on this food amount, and what they are worth.
+  (int, double) redeem(int balance, double food) {
+    if (!pointsOn || pointValue <= 0 || balance < minRedeem) return (0, 0);
+    final cap = (food * maxPercent / 100 / pointValue + 1e-9).floor();
+    final pts = balance < cap ? balance : cap;
+    if (pts < minRedeem) return (0, 0);
+    return (pts, (pts * pointValue * 100).roundToDouble() / 100);
+  }
+
+  int earnFor(double paid) => pointsOn ? (paid * earnPerAed).floor() : 0;
 }
 
 class PlacedOrder {
@@ -218,7 +284,10 @@ class Customer {
   /// Saved map pin (lat, lng) from the last delivery, if any.
   final (double, double)? location;
   final int? areaId;
-  Customer(this.id, this.phone, this.name, this.address, this.branchId, this.ordersCount, [this.location, this.areaId]);
+  final int points;
+  /// No order has gone through yet, so the first-order discount applies.
+  final bool firstOrder;
+  Customer(this.id, this.phone, this.name, this.address, this.branchId, this.ordersCount, [this.location, this.areaId, this.points = 0, this.firstOrder = false]);
 
   factory Customer.fromJson(Map j) => Customer(
         (j['id'] as num).toInt(),
@@ -229,10 +298,12 @@ class Customer {
         (j['orders_count'] as num?)?.toInt() ?? 0,
         j['location'] is Map ? ((j['location']['lat'] as num).toDouble(), (j['location']['lng'] as num).toDouble()) : null,
         (j['area_id'] as num?)?.toInt(),
+        (j['points'] as num?)?.toInt() ?? 0,
+        j['first_order'] == true,
       );
 
   Map<String, dynamic> toJson() => {
-        'area_id': areaId,
+        'area_id': areaId, 'points': points, 'first_order': firstOrder,
         'id': id, 'phone': phone, 'name': name, 'address': address, 'branch_id': branchId, 'orders_count': ordersCount,
         'location': location == null ? null : {'lat': location!.$1, 'lng': location!.$2},
       };

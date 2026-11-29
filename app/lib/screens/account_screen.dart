@@ -6,6 +6,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import 'auth_screen.dart';
+import 'location_gate.dart';
 import 'order_screen.dart';
 
 /// The "Account" tab: sign in, name and saved address, past orders, sign out, delete account.
@@ -18,6 +19,7 @@ class AccountScreen extends StatefulWidget {
 
 class _AccountScreenState extends State<AccountScreen> {
   List<Map<String, dynamic>>? _orders;
+  List<Map<String, dynamic>> _history = const [];
   String? _error;
   int? _loadedFor;
 
@@ -27,6 +29,10 @@ class _AccountScreenState extends State<AccountScreen> {
     try {
       final o = await s.api.myOrders(s.lang);
       if (mounted) setState(() => _orders = o);
+      if (s.config.loyalty.pointsOn) {
+        final p = await s.api.myPoints(s.lang);
+        if (mounted) setState(() => _history = ((p['history'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e)).toList());
+      }
     } on UnauthorizedException {
       await s.refreshMe();
     } catch (e) {
@@ -144,6 +150,9 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         ]),
       ),
+      if (s.config.loyalty.pointsOn) ...[const SizedBox(height: 14), _pointsCard(context, s, c, l)],
+      const SizedBox(height: 14),
+      _settingsCard(context, s, l),
       const SizedBox(height: 18),
       Text(tr('my_orders', l), style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 8),
@@ -176,6 +185,71 @@ class _AccountScreenState extends State<AccountScreen> {
       TextButton(onPressed: _delete, style: TextButton.styleFrom(foregroundColor: Brand.red), child: Text(tr('delete_account', l))),
     ]);
   }
+
+  static final _box = BoxDecoration(color: Brand.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: Brand.line));
+
+  Widget _pointsCard(BuildContext context, AppState s, Customer c, String l) {
+    final lo = s.config.loyalty;
+    String n(double v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _box,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const CircleAvatar(backgroundColor: Brand.sand, child: Icon(Icons.stars_rounded, color: Brand.gold2)),
+          const SizedBox(width: 12),
+          Expanded(child: Text(tr('my_points', l), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
+          Text('${c.points}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 26, color: Brand.brown)),
+          const SizedBox(width: 4),
+          Text(tr('points', l), style: const TextStyle(color: Brand.muted)),
+        ]),
+        const SizedBox(height: 8),
+        Text(tr('points_how', l).replaceAll('{earn}', n(lo.earnPerAed)).replaceAll('{value}', n(lo.pointValue)), style: const TextStyle(color: Brand.muted, fontSize: 13)),
+        if (c.points > 0) Text('= ${money(c.points * lo.pointValue)} ${tr('aed', l)}', style: const TextStyle(color: Brand.gold2, fontWeight: FontWeight.w700)),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          shape: const Border(),
+          title: Text(tr('points_history', l), style: const TextStyle(fontWeight: FontWeight.w700)),
+          children: [
+            if (_history.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(tr('no_points_yet', l), style: const TextStyle(color: Brand.muted))),
+            for (final h in _history)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text('${tr('reason_${h['reason']}', l)}${h['order'] != null ? ' #${h['order']}' : ''}'),
+                subtitle: Text(_date(h['at'])),
+                trailing: Text('${(h['points'] as num) > 0 ? '+' : ''}${h['points']}',
+                    style: TextStyle(fontWeight: FontWeight.w800, color: (h['points'] as num) > 0 ? Brand.gold2 : Brand.red)),
+              ),
+          ],
+        ),
+      ]),
+    );
+  }
+
+  Widget _settingsCard(BuildContext context, AppState s, String l) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: _box,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(padding: const EdgeInsets.only(top: 10, bottom: 2), child: Text(tr('settings', l), style: Theme.of(context).textTheme.titleLarge)),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.translate, color: Brand.gold2),
+            title: Text(tr('lang_label', l), style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(l == 'ar' ? 'العربية' : 'English'),
+            trailing: TextButton(onPressed: s.toggleLang, child: Text(tr('language', l))),
+          ),
+          const Divider(color: Brand.line, height: 1),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.my_location, color: Brand.gold2),
+            title: Text(tr('default_place', l), style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(s.placeLabel(l)),
+            trailing: const Icon(Icons.chevron_right, color: Brand.gold2),
+            onTap: () => LocationGate.open(context),
+          ),
+        ]),
+      );
 
   static String _date(String? iso) {
     if (iso == null) return '';

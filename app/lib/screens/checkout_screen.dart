@@ -30,6 +30,66 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   DateTime? _at;
   bool _busy = false;
   String? _error;
+  bool _usePoints = false;
+
+  /// First-order discount, points to spend and what they are worth, and the total to pay.
+  ({double discount, int points, double pointsValue, double total}) _sums(AppState s) {
+    final lo = s.config.loyalty;
+    final c = s.customer;
+    final discount = lo.firstDiscount(s.subtotal, c?.firstOrder ?? false);
+    final (pts, value) = _usePoints && c != null ? lo.redeem(c.points, s.subtotal - discount) : (0, 0.0);
+    return (discount: discount, points: pts, pointsValue: value, total: s.subtotal - discount - value);
+  }
+
+  Widget _savingsCard(AppState s, String l) {
+    final lo = s.config.loyalty;
+    final c = s.customer;
+    if (c == null || (!lo.pointsOn && !lo.firstOn)) return const SizedBox.shrink();
+    final sum = _sums(s);
+    final (canPts, canValue) = lo.redeem(c.points, s.subtotal - sum.discount);
+    Widget row(String a, String b, {bool bold = false, Color? color}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            Expanded(child: Text(a, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500))),
+            Text(b, style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+          ]),
+        );
+    return _Card(title: tr('savings', l), children: [
+      if (lo.firstOn && c.firstOrder)
+        Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: const Color(0xFFFFF3D9), borderRadius: BorderRadius.circular(12)),
+          child: Text(
+            sum.discount > 0
+                ? '${tr('first_order_on', l)} ${lo.firstLabel(tr('aed', l))}'
+                : '${tr('first_order_min', l)} ${money(lo.firstMin)} ${tr('aed', l)}',
+            style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.brown),
+          ),
+        ),
+      if (lo.pointsOn) ...[
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _usePoints && canPts > 0,
+          onChanged: canPts > 0 ? (v) => setState(() => _usePoints = v) : null,
+          title: Text('${tr('use_points', l)} (${c.points} ${tr('points', l)})', style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(canPts > 0
+              ? '${tr('points_worth', l)} ${money(canValue)} ${tr('aed', l)}'
+              : '${tr('points_min', l)} ${lo.minRedeem} ${tr('points', l)}'),
+        ),
+      ],
+      const Divider(),
+      row(tr('subtotal', l), '${money(s.subtotal)} ${tr('aed', l)}'),
+      if (sum.discount > 0) row(tr('first_discount', l), '- ${money(sum.discount)} ${tr('aed', l)}', color: Brand.red),
+      if (sum.pointsValue > 0) row('${tr('points_used', l)} (${sum.points})', '- ${money(sum.pointsValue)} ${tr('aed', l)}', color: Brand.red),
+      row(tr('total', l), '${money(sum.total)} ${tr('aed', l)}', bold: true),
+      if (lo.pointsOn && lo.earnFor(sum.total) > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('${tr('points_earn', l)} ${lo.earnFor(sum.total)} ${tr('points', l)}', style: const TextStyle(color: Brand.gold2, fontWeight: FontWeight.w700)),
+        ),
+    ]);
+  }
   /// Map pin for delivery (lat, lng).
   (double, double)? _pin;
   /// Delivery area picked from the list (decides the branch).
@@ -131,6 +191,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             TextFormField(controller: _notes, decoration: InputDecoration(labelText: tr('notes', l)), maxLines: 2),
           ]),
           _whenCard(s, l),
+          _savingsCard(s, l),
           _Card(title: tr('payment', l), children: [
             for (final m in payments)
               _Choice(
@@ -151,7 +212,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             onPressed: _busy || s.cart.isEmpty || blocked ? null : () => _submit(s),
             child: _busy
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                : Text('${tr(switch (_payment) { 'card' => 'submit_card', 'cash' => 'submit_cash', _ => 'submit_wa' }, l)} · ${money(s.subtotal)} ${tr('aed', l)}'),
+                : Text('${tr(switch (_payment) { 'card' => 'submit_card', 'cash' => 'submit_cash', _ => 'submit_wa' }, l)} · ${money(_sums(s).total)} ${tr('aed', l)}'),
           ),
         ),
       ),
@@ -375,6 +436,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           scheduledAt: later && _at != null ? _fmt(_at!) : null,
           location: _placeBy == 'map' ? _pin : null,
           areaId: _placeBy == 'area' ? _area : null,
+          usePoints: _sums(s).points,
         ),
         s.lang,
       );
