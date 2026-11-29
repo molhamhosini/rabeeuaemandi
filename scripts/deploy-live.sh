@@ -22,10 +22,10 @@ test -f "$SRC/artisan" && test -f "$WEBSRC/index.html"
 
 echo "== backup code and database"
 tar czf ~/backups/rabee-code-$STAMP.tgz -C "$APP" --exclude=vendor --exclude=storage --exclude=public/uploads .
-DBN=$(grep -E '^DB_DATABASE=' "$APP/.env" | cut -d= -f2- | tr -d '"')
-DBU=$(grep -E '^DB_USERNAME=' "$APP/.env" | cut -d= -f2- | tr -d '"')
-DBP=$(grep -E '^DB_PASSWORD=' "$APP/.env" | cut -d= -f2- | tr -d '"')
-MYSQL_PWD="$DBP" mysqldump -u"$DBU" --single-transaction "$DBN" | gzip > ~/backups/rabee-db-$STAMP.sql.gz
+# read the database settings the way Laravel parses .env
+cfg() { (cd "$APP" && $PHP artisan tinker --execute="echo config('database.connections.mysql.$1');"); }
+DBN=$(cfg database); DBU=$(cfg username); DBP=$(cfg password); DBH=$(cfg host)
+MYSQL_PWD="$DBP" mysqldump -h"$DBH" -u"$DBU" --no-tablespaces --single-transaction "$DBN" | gzip > ~/backups/rabee-db-$STAMP.sql.gz
 ls -la ~/backups/rabee-code-$STAMP.tgz ~/backups/rabee-db-$STAMP.sql.gz
 
 echo "== copy site"
