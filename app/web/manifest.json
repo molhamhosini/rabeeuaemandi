@@ -1,11 +1,11 @@
 {
-    "name": "rabee_app",
-    "short_name": "rabee_app",
+    "name": "ربيع الإمارات للمندي",
+    "short_name": "ربيع الإمارات",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "اطلب المندي والمظبي والذبائح من ربيع الإمارات للمندي في أبوظبي",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
