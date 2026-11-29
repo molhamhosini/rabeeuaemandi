@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21' # Android lint calls List.removeLast(), which needs Java 21
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.1'
