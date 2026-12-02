@@ -8,7 +8,7 @@ class Order extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['scheduled_at' => 'datetime', 'subtotal' => 'decimal:2', 'delivery_fee' => 'decimal:2', 'total' => 'decimal:2', 'discount' => 'decimal:2', 'points_value' => 'decimal:2'];
+    protected $casts = ['scheduled_at' => 'datetime', 'subtotal' => 'decimal:2', 'delivery_fee' => 'decimal:2', 'payment_fee' => 'decimal:2', 'total' => 'decimal:2', 'discount' => 'decimal:2', 'points_value' => 'decimal:2'];
 
     public function branch() { return $this->belongsTo(Branch::class); }
 
@@ -55,6 +55,7 @@ class Order extends Model
             'location' => $this->lat !== null ? ['lat' => (float) $this->lat, 'lng' => (float) $this->lng] : null,
             'subtotal' => (float) $this->subtotal,
             'delivery_fee' => (float) $this->delivery_fee,
+            'payment_fee' => (float) $this->payment_fee,
             'discount' => (float) $this->discount,
             'points_used' => (int) $this->points_used,
             'points_value' => (float) $this->points_value,

@@ -59,6 +59,7 @@ const Map<String, Map<String, String>> _s = {
   'first_order_on': {'ar': '🎉 خصم أول طلب:', 'en': '🎉 First-order discount:'},
   'first_order_min': {'ar': 'خصم أول طلب للطلبات بقيمة', 'en': 'First-order discount on orders from'},
   'first_discount': {'ar': 'خصم أول طلب', 'en': 'First-order discount'},
+  'cash_fee': {'ar': 'رسوم الدفع نقدًا', 'en': 'Cash payment fee'},
   'use_points': {'ar': 'استخدم نقاطي', 'en': 'Use my points'},
   'points': {'ar': 'نقطة', 'en': 'points'},
   'points_worth': {'ar': 'توفّر عليك', 'en': 'Saves you'},

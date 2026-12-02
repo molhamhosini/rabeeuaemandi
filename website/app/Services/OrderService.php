@@ -101,6 +101,12 @@ class OrderService
         return filled(config('services.stripe.secret')) && (bool) \App\Models\Setting::get('pay.card', true);
     }
 
+    /** Extra charge on cash orders, in AED, as the owner set it in Admin > Settings (0 = none). */
+    public static function cashFee(): float
+    {
+        return max(0.0, round((float) \App\Models\Setting::get('pay.cash_fee', 0), 2));
+    }
+
     /**
      * Payment methods customers can choose now, in display order.
      * cash: pay on delivery or pickup, the order goes straight to the admin board.
@@ -187,6 +193,7 @@ class OrderService
 
             $scheduled = $this->schedule($data['scheduled_at'] ?? null, $lead);
             $fee = $data['fulfillment'] === 'delivery' ? (float) $branch->delivery_fee : 0;
+            $payFee = $data['payment_method'] === 'cash' ? self::cashFee() : 0;
 
             // signed-in app customers: first-order discount, then points (on what is left of the food)
             $customer = ! empty($data['customer_id']) ? \App\Models\Customer::lockForUpdate()->find($data['customer_id']) : null;
@@ -208,10 +215,11 @@ class OrderService
                 'scheduled_at' => $scheduled,
                 'subtotal' => $subtotal,
                 'delivery_fee' => $fee,
+                'payment_fee' => $payFee,
                 'discount' => $discount,
                 'points_used' => $pointsUsed,
                 'points_value' => $pointsValue,
-                'total' => round($subtotal - $discount - $pointsValue + $fee, 2),
+                'total' => round($subtotal - $discount - $pointsValue + $fee + $payFee, 2),
                 'payment_method' => $data['payment_method'],
                 'payment_status' => $data['payment_method'] === 'card' ? 'pending' : 'unpaid',
                 'source' => $source,
@@ -301,6 +309,7 @@ class OrderService
             }
         }
         $lines[] = '';
+        if ((float) $order->payment_fee > 0) $lines[] = ($ar ? 'رسوم الدفع نقدًا: ' : 'Cash payment fee: ').self::money($order->payment_fee).' AED';
         if ((float) $order->discount > 0) $lines[] = ($ar ? 'خصم أول طلب: -' : 'First-order discount: -').self::money($order->discount).' AED';
         if ($order->points_used > 0) $lines[] = ($ar ? 'خصم النقاط ('.$order->points_used.' نقطة): -' : 'Points ('.$order->points_used.'): -').self::money($order->points_value).' AED';
         $lines[] = ($ar ? 'الإجمالي: ' : 'Total: ').self::money($order->total).' AED';

@@ -49,6 +49,11 @@
   function render() {
     $$('[data-cart-count]').forEach(e => e.textContent = count());
     $$('[data-cart-total]').forEach(e => e.textContent = money(total()));
+    // checkout: the cash fee counts only while cash is the chosen payment
+    const feeRow = $('[data-cash-fee]'), pmc = $('input[name=payment_method]:checked');
+    const fee = feeRow && pmc && pmc.value === 'cash' ? Number(feeRow.dataset.cashFee) || 0 : 0;
+    if (feeRow) feeRow.hidden = fee <= 0;
+    $$('[data-grand-total]').forEach(e => e.textContent = money(total() + fee));
     $$('.cartbar').forEach(e => e.classList.toggle('show', count() > 0 && !document.querySelector('[data-checkout]')));
     $$('[data-cart-foot]').forEach(e => e.hidden = !cart.length);
     $$('[data-cart-lines]').forEach(box => {

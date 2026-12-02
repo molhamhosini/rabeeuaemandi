@@ -23,6 +23,7 @@ class SettingsController extends Controller
                 'whatsapp' => (bool) Setting::get('pay.whatsapp', true),
                 'card' => (bool) Setting::get('pay.card', true),
             ],
+            'cash_fee' => \App\Services\OrderService::cashFee(),
             'stripe' => filled(config('services.stripe.secret')),
             'receipt' => self::receipt(),
             'loyalty' => \App\Services\LoyaltyService::points(),
@@ -40,6 +41,7 @@ class SettingsController extends Controller
             'lead' => 'array',
             'lead.*' => 'nullable|integer|min:0|max:72',
             'pay' => 'array',
+            'cash_fee' => 'nullable|numeric|min:0|max:100',
             'paper' => 'required|in:80,58',
             'receipt_footer' => 'nullable|string|max:200',
             'auto_print' => 'nullable|boolean',
@@ -71,6 +73,7 @@ class SettingsController extends Controller
 
         foreach (Setting::HOURS as $k) Setting::put('hours.'.$k, $data[$k]);
         foreach ($pay as $m => $on) Setting::put('pay.'.$m, $on);
+        Setting::put('pay.cash_fee', round((float) ($data['cash_fee'] ?? 0), 2));
         foreach ($data['lead'] ?? [] as $id => $h) {
             Category::whereKey($id)->update(['lead_hours' => (int) $h]);
         }

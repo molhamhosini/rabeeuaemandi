@@ -183,8 +183,10 @@ class AppConfig {
   final bool accounts;
   /// Points and first-order discount, as the owner set them in Admin > Settings.
   final Loyalty loyalty;
+  /// Extra AED added when the customer pays cash (0 = none).
+  final double cashFee;
   AppConfig(this.cardPayment, this.instagram,
-      {this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false, this.loyalty = const Loyalty()});
+      {this.cashFee = 0, this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false, this.loyalty = const Loyalty()});
 
   factory AppConfig.fromJson(Map<String, dynamic> j) {
     final h = (j['hours'] as Map?) ?? {};
@@ -196,6 +198,7 @@ class AppConfig {
             : [if (j['card_payment'] == true) 'card', 'whatsapp'],
         takingOrders: j['taking_orders'] != false,
         accounts: j['accounts'] == true,
+        cashFee: (j['cash_fee'] as num?)?.toDouble() ?? 0,
         loyalty: j['loyalty'] is Map ? Loyalty.fromJson(j['loyalty']) : const Loyalty());
   }
 }
