@@ -33,12 +33,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _usePoints = false;
 
   /// First-order discount, points to spend and what they are worth, and the total to pay.
-  ({double discount, int points, double pointsValue, double total}) _sums(AppState s) {
+  ({double discount, int points, double pointsValue, double cashFee, double total}) _sums(AppState s) {
     final lo = s.config.loyalty;
     final c = s.customer;
     final discount = lo.firstDiscount(s.subtotal, c?.firstOrder ?? false);
     final (pts, value) = _usePoints && c != null ? lo.redeem(c.points, s.subtotal - discount) : (0, 0.0);
-    return (discount: discount, points: pts, pointsValue: value, total: s.subtotal - discount - value);
+    final fee = _payment == 'cash' ? s.config.cashFee : 0.0;
+    return (discount: discount, points: pts, pointsValue: value, cashFee: fee, total: s.subtotal - discount - value + fee);
   }
 
   Widget _savingsCard(AppState s, String l) {
@@ -82,6 +83,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       row(tr('subtotal', l), '${money(s.subtotal)} ${tr('aed', l)}'),
       if (sum.discount > 0) row(tr('first_discount', l), '- ${money(sum.discount)} ${tr('aed', l)}', color: Brand.red),
       if (sum.pointsValue > 0) row('${tr('points_used', l)} (${sum.points})', '- ${money(sum.pointsValue)} ${tr('aed', l)}', color: Brand.red),
+      if (sum.cashFee > 0) row(tr('cash_fee', l), '+ ${money(sum.cashFee)} ${tr('aed', l)}'),
       row(tr('total', l), '${money(sum.total)} ${tr('aed', l)}', bold: true),
       if (lo.pointsOn && lo.earnFor(sum.total) > 0)
         Padding(
@@ -197,7 +199,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               _Choice(
                 selected: _payment == m,
                 title: tr(m == 'whatsapp' ? 'pay_wa' : 'pay_$m', l),
-                subtitle: tr(m == 'whatsapp' ? 'pay_wa_sub' : 'pay_${m}_sub', l),
+                subtitle: tr(m == 'whatsapp' ? 'pay_wa_sub' : 'pay_${m}_sub', l) +
+                    (m == 'cash' && s.config.cashFee > 0 ? '\n${tr('cash_fee', l)}: + ${money(s.config.cashFee)} ${tr('aed', l)}' : ''),
                 onTap: () => setState(() => _payment = m),
               ),
           ]),

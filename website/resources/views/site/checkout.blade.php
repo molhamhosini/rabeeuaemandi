@@ -1,6 +1,7 @@
 @extends('layouts.site')
 @section('title', __('site.checkout.title'))
 @section('content')
+@php($cashFee = \App\Services\OrderService::cashFee())
 <div class="wrap">
   <form class="co" data-checkout data-action="{{ route('checkout.store') }}" novalidate>
     <div>
@@ -43,7 +44,7 @@
         <h3>{{ __('site.checkout.payment') }}</h3>
         <div class="seg">
           @foreach($methods as $m)
-          <label><input type="radio" name="payment_method" value="{{ $m }}" @checked($loop->first)><span><b>{{ __('site.checkout.pay_'.$m) }}</b><small>{{ __('site.checkout.pay_'.$m.'_sub') }}</small></span></label>
+          <label><input type="radio" name="payment_method" value="{{ $m }}" @checked($loop->first)><span><b>{{ __('site.checkout.pay_'.$m) }}</b><small>{{ __('site.checkout.pay_'.$m.'_sub') }}@if($m === 'cash' && $cashFee > 0) <b class="fee-note">(+{{ \App\Services\OrderService::money($cashFee) }} {{ __('site.aed') }})</b>@endif</small></span></label>
           @endforeach
         </div>
         @if(! $methods)<p class="err">{{ __('site.payment_unavailable') }}</p>@endif
@@ -55,7 +56,8 @@
         <div data-cart-lines data-compact></div>
         <div class="sum" style="margin-top:10px"><span>{{ __('site.cart.subtotal') }}</span><span><span data-cart-total>0</span> {{ __('site.aed') }}</span></div>
         <div class="sum"><span>{{ __('site.cart.delivery') }}</span><span>{{ __('site.cart.free') }}</span></div>
-        <div class="sum total"><span>{{ __('site.cart.total') }}</span><span><span data-cart-total>0</span> {{ __('site.aed') }}</span></div>
+        <div class="sum" data-cash-fee="{{ $cashFee }}" hidden><span>{{ __('site.cart.cash_fee') }}</span><span>{{ \App\Services\OrderService::money($cashFee) }} {{ __('site.aed') }}</span></div>
+        <div class="sum total"><span>{{ __('site.cart.total') }}</span><span><span data-grand-total>0</span> {{ __('site.aed') }}</span></div>
         <button class="btn btn-primary btn-block" style="margin-top:14px" type="submit" data-submit @if($paused) data-paused @endif
           data-card="{{ __('site.checkout.submit_card') }}" data-wa="{{ __('site.checkout.submit_whatsapp') }}" data-cash="{{ __('site.checkout.submit_cash') }}"></button>
         <p class="err" data-branch-err hidden></p>

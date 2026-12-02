@@ -41,7 +41,7 @@ return [
     'directions' => 'Location',
     'cart' => [
         'title' => 'Your order', 'empty' => 'Your cart is empty', 'empty_sub' => 'Add your favourite dishes from the menu',
-        'subtotal' => 'Subtotal', 'delivery' => 'Delivery', 'free' => 'Free', 'total' => 'Total', 'checkout' => 'Checkout',
+        'subtotal' => 'Subtotal', 'delivery' => 'Delivery', 'free' => 'Free', 'total' => 'Total', 'cash_fee' => 'Cash payment fee', 'checkout' => 'Checkout',
         'remove' => 'Remove', 'items' => 'items',
     ],
     'checkout' => [

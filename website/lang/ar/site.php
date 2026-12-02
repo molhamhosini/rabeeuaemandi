@@ -41,7 +41,7 @@ return [
     'directions' => 'الموقع',
     'cart' => [
         'title' => 'سلة الطلب', 'empty' => 'السلة فارغة', 'empty_sub' => 'أضف أطباقك المفضلة من القائمة',
-        'subtotal' => 'المجموع', 'delivery' => 'التوصيل', 'free' => 'مجاني', 'total' => 'الإجمالي', 'checkout' => 'إتمام الطلب',
+        'subtotal' => 'المجموع', 'delivery' => 'التوصيل', 'free' => 'مجاني', 'total' => 'الإجمالي', 'cash_fee' => 'رسوم الدفع نقدًا', 'checkout' => 'إتمام الطلب',
         'remove' => 'حذف', 'items' => 'صنف',
     ],
     'checkout' => [

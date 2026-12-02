@@ -42,6 +42,7 @@ return [
         'lead' => 'Notice per section', 'lead_sub' => 'How many hours before the time the customer must order. Zero means an ordinary same-day meal.', 'hours_unit' => 'hours',
         'pay' => 'Payment methods', 'pay_sub' => 'Switch each one on or off. At least one must stay on.',
         'pay_cash' => 'Cash on delivery', 'pay_cash_sub' => 'The order goes straight to the board, no WhatsApp.',
+        'cash_fee' => 'Extra charge for cash (AED)', 'cash_fee_sub' => 'Added to the bill when the customer pays cash. Enter 0 for none.',
         'pay_whatsapp' => 'Order via WhatsApp', 'pay_whatsapp_sub' => 'Goes to the board and also opens the branch WhatsApp with the order.',
         'pay_card' => 'Card (Apple Pay, Google Pay)', 'pay_card_sub' => 'Through Stripe.', 'stripe_missing' => 'Works once the Stripe account is connected.',
         'receipt' => 'Receipt printer', 'paper' => 'Paper width', 'footer' => 'Line at the bottom', 'footer_ph' => 'Thank you for your visit',
@@ -50,7 +51,7 @@ return [
         'last_after_open' => 'The last time must be after the first.', 'one_payment' => 'Keep at least one payment method on.',
     ],
     'receipt' => [
-        'first_discount' => 'First-order discount', 'points' => 'Points (:n)',
+        'first_discount' => 'First-order discount', 'cash_fee' => 'Cash payment fee', 'points' => 'Points (:n)',
         'order' => 'Order', 'customer' => 'Customer', 'phone' => 'Phone', 'branch' => 'Branch', 'subtotal' => 'Subtotal', 'delivery_fee' => 'Delivery',
         'total' => 'Total', 'paid' => 'Paid', 'unpaid' => 'Not paid', 'thanks' => 'Thank you', 'print' => 'Print', 'close' => 'Close',
         'pay_cash' => 'Cash', 'pay_whatsapp' => 'WhatsApp', 'pay_card' => 'Card', 'customer_copy' => 'Customer copy', 'kitchen_copy' => 'Kitchen copy',

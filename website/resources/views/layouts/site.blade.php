@@ -114,7 +114,7 @@ window.SITE = {
   t: { empty: @json(__('site.cart.empty')), emptySub: @json(__('site.cart.empty_sub')), added: @json(__('site.added')), add: @json(__('site.add')), choose: @json(__('site.choose')), optional: @json(__('site.optional')), required: @json(__('site.required')), chooseOne: @json(__('site.choose_one')), chooseMany: @json(__('site.choose_many')), notes: @json(__('site.item_notes')), leadNote: @json(__('site.schedule.lead_note')), today: @json(__('site.schedule.today')), tomorrow: @json(__('site.schedule.tomorrow')), closedToday: @json(__('site.schedule.closed_today')), sending: @json(__('site.checkout.sending')), notHere: @json(__('site.unavailable_here')), notAtBranch: @json(__('site.not_at_branch')) },
 };
 </script>
-<script src="{{ asset('js/cart.js') }}?v=7"></script>
+<script src="{{ asset('js/cart.js') }}?v=8"></script>
 @stack('scripts')
 </body>
 </html>
