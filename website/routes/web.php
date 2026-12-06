@@ -35,6 +35,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::patch('items/{item}/toggle', [Admin\MenuController::class, 'toggle'])->name('items.toggle');
         Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
         Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+        Route::match(['post', 'put'], 'settings/stripe-test', [Admin\SettingsController::class, 'stripeTest'])->name('settings.stripe-test');
         Route::get('branches', [Admin\BranchController::class, 'index'])->name('branches');
         Route::put('branches/{branch}', [Admin\BranchController::class, 'update'])->name('branches.update');
     });

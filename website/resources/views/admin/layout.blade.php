@@ -25,7 +25,7 @@
 <link rel="icon" href="{{ asset('images/brand/logo.png') }}">
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/site.css') }}?v=7">
-<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=2">
 </head>
 <body class="admin">
 <div class="adm">

@@ -25,6 +25,8 @@ class SettingsController extends Controller
             ],
             'cash_fee' => \App\Services\OrderService::cashFee(),
             'stripe' => filled(config('services.stripe.secret')),
+            'stripe_keys' => self::stripeKeys(),
+            'stripe_webhook_url' => route('stripe.webhook'),
             'receipt' => self::receipt(),
             'loyalty' => \App\Services\LoyaltyService::points(),
             'first' => \App\Services\LoyaltyService::firstOrder(),
@@ -42,6 +44,9 @@ class SettingsController extends Controller
             'lead.*' => 'nullable|integer|min:0|max:72',
             'pay' => 'array',
             'cash_fee' => 'nullable|numeric|min:0|max:100',
+            'stripe_key' => ['nullable', 'string', 'max:255', 'regex:/^pk_(test|live)_[A-Za-z0-9]+$/'],
+            'stripe_secret' => ['nullable', 'string', 'max:255', 'regex:/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/'],
+            'stripe_webhook_secret' => ['nullable', 'string', 'max:255', 'regex:/^whsec_[A-Za-z0-9]+$/'],
             'paper' => 'required|in:80,58',
             'receipt_footer' => 'nullable|string|max:200',
             'auto_print' => 'nullable|boolean',
@@ -66,6 +71,10 @@ class SettingsController extends Controller
         if ($data['last'] <= $data['open']) {
             return back()->withErrors(['open' => __('admin.set.last_after_open')])->withInput();
         }
+        $stripe = $this->stripeInput($request);
+        if ($stripe['key'] && $stripe['secret'] && self::mode($stripe['key']) !== self::mode($stripe['secret'])) {
+            return back()->withErrors(['stripe_key' => __('admin.set.stripe_mode_mismatch')])->withInput();
+        }
         $pay = collect(Setting::PAYMENTS)->mapWithKeys(fn ($m) => [$m => (bool) ($data['pay'][$m] ?? false)]);
         if (! $pay->contains(true)) {
             return back()->withErrors(['pay' => __('admin.set.one_payment')])->withInput();
@@ -74,6 +83,12 @@ class SettingsController extends Controller
         foreach (Setting::HOURS as $k) Setting::put('hours.'.$k, $data[$k]);
         foreach ($pay as $m => $on) Setting::put('pay.'.$m, $on);
         Setting::put('pay.cash_fee', round((float) ($data['cash_fee'] ?? 0), 2));
+        if ($request->boolean('stripe_clear')) {
+            foreach (array_keys(Setting::STRIPE) as $k) Setting::putStripe($k, null);
+        } else {
+            // an empty box keeps the saved key, so the owner never has to type the secret again
+            foreach ($stripe as $k => $v) if ($v) Setting::putStripe($k, $v);
+        }
         foreach ($data['lead'] ?? [] as $id => $h) {
             Category::whereKey($id)->update(['lead_hours' => (int) $h]);
         }
@@ -98,6 +113,59 @@ class SettingsController extends Controller
         }
 
         return back()->with('ok', __('site.admin.saved'));
+    }
+
+    /**
+     * "Check connection" button: asks Stripe who the secret key belongs to.
+     * Uses the secret typed in the box if there is one (before saving), otherwise the saved one.
+     */
+    public function stripeTest(Request $request)
+    {
+        $secret = $this->stripeInput($request)['secret'] ?: config('services.stripe.secret');
+        if (! $secret) {
+            return back()->withErrors(['stripe_secret' => __('admin.set.stripe_no_secret')])->withInput();
+        }
+        try {
+            $res = \Illuminate\Support\Facades\Http::withToken($secret)->timeout(15)->get('https://api.stripe.com/v1/account');
+        } catch (\Throwable) {
+            return back()->withErrors(['stripe_secret' => __('admin.set.stripe_unreachable')])->withInput();
+        }
+        if (! $res->successful()) {
+            return back()->withErrors(['stripe_secret' => __('admin.set.stripe_bad_key')])->withInput();
+        }
+        $a = $res->json();
+        $name = $a['settings']['dashboard']['display_name'] ?? $a['business_profile']['name'] ?? $a['email'] ?? $a['id'] ?? '';
+        $msg = __('admin.set.stripe_ok', ['name' => $name, 'mode' => __('admin.set.stripe_mode_'.self::mode($secret))]);
+        if (array_key_exists('charges_enabled', $a) && ! $a['charges_enabled']) $msg .= ' '.__('admin.set.stripe_charges_off');
+
+        return back()->with('ok', $msg)->withInput();
+    }
+
+    /** The Stripe boxes as typed (trimmed; empty = keep the saved key). */
+    private function stripeInput(Request $request): array
+    {
+        return collect(Setting::STRIPE)->map(fn ($_, $k) => trim((string) $request->input('stripe_'.$k, '')) ?: null)->all();
+    }
+
+    /** test or live, from the key's prefix (pk_test_..., sk_live_...). */
+    private static function mode(string $key): string
+    {
+        return str_contains(substr($key, 0, 8), '_live') ? 'live' : 'test';
+    }
+
+    /** What the admin page shows about each Stripe key: never the secret itself, only its last 4 characters. */
+    public static function stripeKeys(): array
+    {
+        $out = [];
+        foreach (Setting::STRIPE as $k => $secret) {
+            $v = config('services.stripe.'.$k);
+            $out[$k] = filled($v) ? [
+                'masked' => $secret ? substr($v, 0, strpos($v, '_', 3) + 1).'••••'.substr($v, -4) : $v,
+                'from' => Setting::stripe($k) ? 'admin' : 'env',
+            ] : null;
+        }
+        $out['mode'] = $out['secret'] ? self::mode(config('services.stripe.secret')) : null;
+        return $out;
     }
 
     /** Receipt printer settings: paper width in mm, a line at the bottom, print when accepting. */
