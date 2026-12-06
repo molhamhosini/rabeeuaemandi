@@ -1,0 +1,91 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\Setting;
+use App\Models\User;
+use App\Support\MenuDescriptions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class MenuExtrasPagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected $seed = true;
+
+    public function test_every_dish_has_a_description_in_both_languages(): void
+    {
+        $missing = Item::where(fn ($q) => $q->whereNull('description_ar')->orWhere('description_ar', '')->orWhereNull('description_en'))->pluck('name_en');
+        $this->assertSame([], $missing->all());
+        $this->assertStringContainsString('دون أرز', Item::where('name_en', 'Mandi Lamb (no rice)')->value('description_ar'));
+    }
+
+    public function test_meals_with_rice_offer_an_extra_rice_portion_and_no_rice_twins_do_not(): void
+    {
+        $extras = fn ($name) => Item::where('name_en', $name)->firstOrFail()->addonGroups()->where('name_en', 'Extras')->firstOrFail()->addons()->pluck('name_en')->all();
+        $this->assertContains('Extra rice portion', $extras('Mandi Lamb'));
+        $this->assertContains('Extra chutney', $extras('Mandi Lamb'));
+        $this->assertNotContains('Extra rice portion', $extras('Mandi Lamb (no rice)'));
+    }
+
+    public function test_cooking_service_is_last_on_the_menu(): void
+    {
+        $slugs = collect($this->getJson('/api/v1/menu')->assertOk()->json())->pluck('slug')->all();
+        $this->assertSame('cooking-service', end($slugs));
+    }
+
+    public function test_migration_fills_live_data_without_touching_the_owners_text(): void
+    {
+        $lamb = Item::where('name_en', 'Mandi Lamb')->first();
+        $lamb->update(['description_ar' => 'نص المالك']);
+        Item::where('name_en', 'Madhbi Lamb')->update(['description_ar' => null, 'description_en' => null]);
+        Item::where('name_en', 'Mandi')->update(['description_ar' => MenuDescriptions::OLD_BANQUET]);
+        DB::table('item_addons')->where('name_en', 'Extra rice portion')->delete();
+        Category::where('slug', 'cooking-service')->update(['sort' => 1]);
+
+        (require database_path('migrations/2026_12_06_000100_descriptions_extra_rice_cooking_last.php'))->up();
+        (require database_path('migrations/2026_12_06_000100_descriptions_extra_rice_cooking_last.php'))->up();
+
+        $this->assertSame('نص المالك', $lamb->fresh()->description_ar);
+        $this->assertNotEmpty(Item::where('name_en', 'Madhbi Lamb')->value('description_en'));
+        $this->assertNotSame(MenuDescriptions::OLD_BANQUET, Item::where('name_en', 'Mandi')->value('description_ar'));
+        $group = Item::where('name_en', 'Mandi Lamb')->first()->addonGroups()->where('name_en', 'Extras')->first();
+        $this->assertSame(1, $group->addons()->where('name_en', 'Extra rice portion')->count());
+        $this->assertSame('cooking-service', Category::orderByDesc('sort')->value('slug'));
+    }
+
+    public function test_extra_rice_is_charged(): void
+    {
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-11-28 14:00', 'Asia/Dubai'));
+        $item = Item::where('name_en', 'Mandi Chicken')->with('addonGroups.addons')->first();
+        $rice = $item->addonGroups->flatMap->addons->firstWhere('name_en', 'Extra rice portion');
+        $order = $this->postJson('/api/v1/orders', [
+            'branch_id' => \App\Models\Branch::first()->id, 'customer_name' => 'A', 'customer_phone' => '0501234567',
+            'fulfillment' => 'pickup', 'payment_method' => 'whatsapp',
+            'items' => [['item_id' => $item->id, 'quantity' => 1, 'addon_ids' => [$rice->id]]],
+        ])->assertCreated()->json('order');
+        $this->assertEquals(30 + 8, $order['subtotal']);
+    }
+
+    public function test_policy_pages_on_site_api_and_admin(): void
+    {
+        $this->get('/terms')->assertOk()->assertSee('الشروط والأحكام');
+        $this->get('/refund-policy')->assertOk();
+        $this->get('/payment-policy')->assertOk()->assertSee('Stripe');
+        $pages = $this->getJson('/api/v1/pages', ['X-Locale' => 'en'])->assertOk()->json();
+        $this->assertSame(['terms', 'refund', 'payment'], array_column($pages, 'slug'));
+        $this->assertSame('Payment policy', $pages[2]['title']);
+
+        $admin = User::where('is_admin', true)->first();
+        $this->actingAs($admin)->get('/admin/pages')->assertOk();
+        $this->actingAs($admin)->put('/admin/pages', ['p' => ['refund' => ['ar' => ['title' => 'الاسترجاع', 'body' => "نص\n• بند"]]]])->assertRedirect();
+        Setting::forget();
+        $this->get('/refund-policy')->assertSee('الاسترجاع')->assertSee('بند');
+        // a page left at the default text keeps following the default
+        $this->assertSame('', Setting::get('page.terms.body.ar'));
+    }
+}

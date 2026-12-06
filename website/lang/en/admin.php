@@ -1,7 +1,8 @@
 <?php
 
 return [
-    'dashboard' => 'Home', 'orders' => 'Orders', 'menu' => 'Menu', 'branches' => 'Branches', 'view_site' => 'View site', 'logout' => 'Log out',
+    'dashboard' => 'Home', 'orders' => 'Orders', 'menu' => 'Menu', 'branches' => 'Branches', 'pages' => 'Pages',
+    'pg' => ['title' => 'Policy pages', 'sub' => 'Shown at the bottom of the site and on the account page of the app. Leave a field empty to use the default text. Start a line with • to show it as a list item.', 'title_f' => 'Title', 'body_f' => 'Text', 'view' => 'View page', 'save' => 'Save'], 'view_site' => 'View site', 'logout' => 'Log out',
     'hello' => 'Hello', 'today' => 'Today',
     'orders_today' => 'Orders today', 'sales_today' => 'Sales today', 'avg_order' => 'Average order', 'waiting' => 'Waiting to confirm',
     'in_progress' => 'In progress', 'vs_yesterday' => 'Yesterday: :v',

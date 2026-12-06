@@ -200,63 +200,6 @@
    "note_en": "Prices by type: Naeemi & Najdi 1570 AED, Goat 1225 AED"
   },
   {
-   "slug": "cooking-service",
-   "name_ar": "خدمة الطبخ",
-   "name_en": "Cooking Service",
-   "items": [
-    {
-     "name_ar": "طبخ الذبيحة مندي",
-     "name_en": "Lamb Cooking As Mandi",
-     "price": 150,
-     "options": [],
-     "image": "cooking-service",
-     "featured": false
-    },
-    {
-     "name_ar": "طبخ الذبيحة مغلي وتحمير",
-     "name_en": "Lamb Cooking As Boiled",
-     "price": 150,
-     "options": [],
-     "image": "cooking-service",
-     "featured": false
-    },
-    {
-     "name_ar": "طبخ الذبيحة زربيان",
-     "name_en": "Lamb Cooking As Zirbyan",
-     "price": 150,
-     "options": [],
-     "image": "cooking-service",
-     "featured": false
-    },
-    {
-     "name_ar": "طبخ الذبيحة مدفون",
-     "name_en": "Lamb Cooking As Madfoon",
-     "price": 150,
-     "options": [],
-     "image": "cooking-service",
-     "featured": false
-    },
-    {
-     "name_ar": "طبخ الذبيحة مقلقل",
-     "name_en": "Lamb Cooking As Mukalkal",
-     "price": 150,
-     "options": [],
-     "image": "cooking-service",
-     "featured": false
-    },
-    {
-     "name_ar": "طبخ الذبيحة مظبي",
-     "name_en": "Lamb Cooking As Madhbi",
-     "price": 150,
-     "options": [],
-     "image": "cooking-service",
-     "featured": false
-    }
-   ],
-   "note_ar": "خدمة طبخ ذبيحتك الخاصة",
-   "note_en": "We cook your own lamb"
-  },
-  {
    "slug": "lamb",
    "name_ar": "اللحم",
    "name_en": "Lamb",
@@ -688,6 +631,63 @@
    ],
    "note_ar": null,
    "note_en": null
+  },
+  {
+   "slug": "cooking-service",
+   "name_ar": "خدمة الطبخ",
+   "name_en": "Cooking Service",
+   "items": [
+    {
+     "name_ar": "طبخ الذبيحة مندي",
+     "name_en": "Lamb Cooking As Mandi",
+     "price": 150,
+     "options": [],
+     "image": "cooking-service",
+     "featured": false
+    },
+    {
+     "name_ar": "طبخ الذبيحة مغلي وتحمير",
+     "name_en": "Lamb Cooking As Boiled",
+     "price": 150,
+     "options": [],
+     "image": "cooking-service",
+     "featured": false
+    },
+    {
+     "name_ar": "طبخ الذبيحة زربيان",
+     "name_en": "Lamb Cooking As Zirbyan",
+     "price": 150,
+     "options": [],
+     "image": "cooking-service",
+     "featured": false
+    },
+    {
+     "name_ar": "طبخ الذبيحة مدفون",
+     "name_en": "Lamb Cooking As Madfoon",
+     "price": 150,
+     "options": [],
+     "image": "cooking-service",
+     "featured": false
+    },
+    {
+     "name_ar": "طبخ الذبيحة مقلقل",
+     "name_en": "Lamb Cooking As Mukalkal",
+     "price": 150,
+     "options": [],
+     "image": "cooking-service",
+     "featured": false
+    },
+    {
+     "name_ar": "طبخ الذبيحة مظبي",
+     "name_en": "Lamb Cooking As Madhbi",
+     "price": 150,
+     "options": [],
+     "image": "cooking-service",
+     "featured": false
+    }
+   ],
+   "note_ar": "خدمة طبخ ذبيحتك الخاصة",
+   "note_en": "We cook your own lamb"
   }
  ]
 }

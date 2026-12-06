@@ -8,6 +8,7 @@ import '../theme.dart';
 import 'auth_screen.dart';
 import 'location_gate.dart';
 import 'order_screen.dart';
+import 'policy_screen.dart';
 
 /// The "Account" tab: sign in, name and saved address, past orders, sign out, delete account.
 class AccountScreen extends StatefulWidget {
@@ -29,7 +30,7 @@ class _AccountScreenState extends State<AccountScreen> {
     try {
       final o = await s.api.myOrders(s.lang);
       if (mounted) setState(() => _orders = o);
-      if (s.config.loyalty.pointsOn) {
+      {
         final p = await s.api.myPoints(s.lang);
         if (mounted) setState(() => _history = ((p['history'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e)).toList());
       }
@@ -102,9 +103,17 @@ class _AccountScreenState extends State<AccountScreen> {
       appBar: AppBar(title: Text(tr('account', l)), actions: [
         TextButton(onPressed: s.toggleLang, child: Text(tr('language', l))),
       ]),
-      body: !s.config.accounts && c == null
-          ? Center(child: Padding(padding: const EdgeInsets.all(28), child: Text(tr('accounts_soon', l), textAlign: TextAlign.center, style: const TextStyle(color: Brand.muted, fontSize: 16))))
-          : c == null ? _guest(context, l) : RefreshIndicator(onRefresh: () async {
+      body: c == null
+          ? ListView(padding: const EdgeInsets.all(16), children: [
+              !s.config.accounts
+                  ? Padding(padding: const EdgeInsets.all(28), child: Text(tr('accounts_soon', l), textAlign: TextAlign.center, style: const TextStyle(color: Brand.muted, fontSize: 16)))
+                  : _guest(context, l),
+              const SizedBox(height: 14),
+              _settingsCard(context, s, l),
+              const SizedBox(height: 14),
+              _policiesCard(context, l),
+            ])
+          : RefreshIndicator(onRefresh: () async {
         await s.refreshMe();
         await _load();
       }, child: _signedIn(context, s, c, l)),
@@ -113,7 +122,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Widget _guest(BuildContext context, String l) => Center(
         child: Padding(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const CircleAvatar(radius: 40, backgroundColor: Brand.sand, child: Icon(Icons.person_outline_rounded, size: 44, color: Brand.gold2)),
             const SizedBox(height: 14),
@@ -150,9 +159,12 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         ]),
       ),
-      if (s.config.loyalty.pointsOn) ...[const SizedBox(height: 14), _pointsCard(context, s, c, l)],
+      const SizedBox(height: 14),
+      _pointsCard(context, s, c, l),
       const SizedBox(height: 14),
       _settingsCard(context, s, l),
+      const SizedBox(height: 14),
+      _policiesCard(context, l),
       const SizedBox(height: 18),
       Text(tr('my_orders', l), style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 8),
@@ -204,8 +216,9 @@ class _AccountScreenState extends State<AccountScreen> {
           Text(tr('points', l), style: const TextStyle(color: Brand.muted)),
         ]),
         const SizedBox(height: 8),
-        Text(tr('points_how', l).replaceAll('{earn}', n(lo.earnPerAed)).replaceAll('{value}', n(lo.pointValue)), style: const TextStyle(color: Brand.muted, fontSize: 13)),
-        if (c.points > 0) Text('= ${money(c.points * lo.pointValue)} ${tr('aed', l)}', style: const TextStyle(color: Brand.gold2, fontWeight: FontWeight.w700)),
+        Text(lo.pointsOn ? tr('points_how', l).replaceAll('{earn}', n(lo.earnPerAed)).replaceAll('{value}', n(lo.pointValue)) : tr('points_soon', l),
+            style: const TextStyle(color: Brand.muted, fontSize: 13)),
+        if (lo.pointsOn && c.points > 0) Text('= ${money(c.points * lo.pointValue)} ${tr('aed', l)}', style: const TextStyle(color: Brand.gold2, fontWeight: FontWeight.w700)),
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
           shape: const Border(),
@@ -250,6 +263,29 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         ]),
       );
+
+  /// Terms, refund policy and payment policy (texts come from the server, set in Admin > Pages).
+  Widget _policiesCard(BuildContext context, String l) {
+    Widget tile(String slug, IconData icon, String key) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(icon, color: Brand.gold2),
+          title: Text(tr(key, l), style: const TextStyle(fontWeight: FontWeight.w700)),
+          trailing: const Icon(Icons.chevron_right, color: Brand.gold2),
+          onTap: () => PolicyScreen.open(context, slug, tr(key, l)),
+        );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: _box,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: const EdgeInsets.only(top: 10, bottom: 2), child: Text(tr('policies', l), style: Theme.of(context).textTheme.titleLarge)),
+        tile('terms', Icons.description_outlined, 'terms'),
+        const Divider(color: Brand.line, height: 1),
+        tile('refund', Icons.assignment_return_outlined, 'refund_policy'),
+        const Divider(color: Brand.line, height: 1),
+        tile('payment', Icons.payments_outlined, 'payment_policy'),
+      ]),
+    );
+  }
 
   static String _date(String? iso) {
     if (iso == null) return '';
