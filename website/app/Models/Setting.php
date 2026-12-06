@@ -55,12 +55,44 @@ class Setting extends Model
         return (bool) static::get('orders_paused', false);
     }
 
-    /** Copy the owner's hours into config('restaurant.*') so the ordering rules use them. */
+    /** Stripe keys the owner enters in Admin > Settings. Secret ones are stored encrypted with APP_KEY. */
+    public const STRIPE = ['key' => false, 'secret' => true, 'webhook_secret' => true];
+
+    /** A Stripe key from the admin settings (decrypted), or null when the owner has not entered one. */
+    public static function stripe(string $name): ?string
+    {
+        $v = static::get('stripe.'.$name);
+        if (! is_string($v) || $v === '') return null;
+        if (! self::STRIPE[$name]) return $v;
+        try {
+            return \Illuminate\Support\Facades\Crypt::decryptString($v);
+        } catch (\Throwable) {
+            return null; // APP_KEY changed: the owner has to enter the key again
+        }
+    }
+
+    /** Save (or with null, remove) a Stripe key from the admin settings. */
+    public static function putStripe(string $name, ?string $value): void
+    {
+        if ($value === null || $value === '') {
+            static::whereKey('stripe.'.$name)->delete();
+            static::$cache = null;
+        } else {
+            static::put('stripe.'.$name, self::STRIPE[$name] ? \Illuminate\Support\Facades\Crypt::encryptString($value) : $value);
+        }
+        static::applyToConfig();
+    }
+
+    /** Copy the owner's hours and Stripe keys into config so the ordering rules and payments use them. */
     public static function applyToConfig(): void
     {
         foreach (self::HOURS as $k) {
             $v = static::get('hours.'.$k);
             if ($v !== null && $v !== '') config(['restaurant.'.$k => $v]);
+        }
+        // keys entered in the admin win over STRIPE_* in .env
+        foreach (array_keys(self::STRIPE) as $k) {
+            if ($v = static::stripe($k)) config(['services.stripe.'.$k => $v]);
         }
     }
 }

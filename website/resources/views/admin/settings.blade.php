@@ -41,6 +41,38 @@
     @endforeach
   </div>
 
+  <div class="card set-sec" id="stripe">
+    <h3>{{ __('admin.set.stripe') }}
+      @if($stripe_keys['mode'])<span class="mode-tag {{ $stripe_keys['mode'] }}">{{ __('admin.set.stripe_mode_'.$stripe_keys['mode']) }}</span>@endif
+    </h3>
+    <p class="sub">{{ __('admin.set.stripe_sub') }}</p>
+    @foreach(['key' => 'text', 'secret' => 'password', 'webhook_secret' => 'password'] as $k => $type)
+      <div class="field">
+        <label>{{ __('admin.set.stripe_'.$k) }}</label>
+        <input type="{{ $type }}" name="stripe_{{ $k }}" value="{{ old('stripe_'.$k) }}" dir="ltr" autocomplete="off" spellcheck="false"
+          placeholder="{{ $stripe_keys[$k]['masked'] ?? __('admin.set.stripe_'.$k.'_ph') }}">
+        <small class="sub">
+          @if($stripe_keys[$k])
+            {{ __('admin.set.stripe_saved', ['v' => $stripe_keys[$k]['masked']]) }}@if($stripe_keys[$k]['from'] === 'env') {{ __('admin.set.stripe_from_env') }}@endif
+          @else
+            {{ __('admin.set.stripe_'.$k.'_hint') }}
+          @endif
+        </small>
+      </div>
+    @endforeach
+    <div class="field">
+      <label>{{ __('admin.set.stripe_webhook_url') }}</label>
+      <input value="{{ $stripe_webhook_url }}" readonly dir="ltr" onclick="this.select()">
+      <small class="sub">{{ __('admin.set.stripe_webhook_url_hint') }}</small>
+    </div>
+    <p style="margin:10px 0 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn-s ghost" formaction="{{ route('admin.settings.stripe-test') }}" formnovalidate>{{ __('admin.set.stripe_test') }}</button>
+      @if($stripe_keys['key'] || $stripe_keys['secret'] || $stripe_keys['webhook_secret'])
+        <label style="display:flex;gap:6px;align-items:center;color:#9B2A1E"><input type="checkbox" name="stripe_clear" value="1"> {{ __('admin.set.stripe_clear') }}</label>
+      @endif
+    </p>
+  </div>
+
   <div class="card set-sec">
     <h3>{{ __('admin.set.loyalty') }}</h3>
     <p class="sub">{{ __('admin.set.loyalty_sub') }}</p>
