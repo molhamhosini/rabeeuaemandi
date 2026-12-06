@@ -78,6 +78,9 @@ class DatabaseSeeder extends Seeder
         ['شتني إضافي', 'Extra chutney', 2], ['روب إضافي', 'Extra yogurt', 2], ['سلطة إضافية', 'Extra salad', 16],
     ];
 
+    /** An extra portion of rice for one person, priced like a plate from the rice section. */
+    public const EXTRA_RICE = ['نفر رز إضافي', 'Extra rice portion', 8];
+
     /** Extra choices per menu section: [name_ar, name_en, multiple, required, [[ar, en, price], ...]]. */
     private function addonGroups(string $category, array $item): array
     {
@@ -86,6 +89,7 @@ class DatabaseSeeder extends Seeder
         $extras = ['إضافات', 'Extras', true, false, self::EXTRAS];
 
         if (! empty($item['no_rice'])) return [$extras];
+        $extras[4][] = self::EXTRA_RICE;
 
         return match (true) {
             $category === 'banquets' && ! str_contains($item['name_ar'], 'بدون أرز') => [
@@ -138,8 +142,8 @@ class DatabaseSeeder extends Seeder
             foreach (self::withNoRice($c['slug'], $c['items']) as $ii => $i) {
                 $item = $category->items()->updateOrCreate(['name_en' => $i['name_en']], [
                     'name_ar' => $i['name_ar'],
-                    'description_ar' => $i['description_ar'] ?? null,
-                    'description_en' => $i['description_en'] ?? null,
+                    'description_ar' => \App\Support\MenuDescriptions::for($i['name_en'])[0] ?? $i['description_ar'] ?? null,
+                    'description_en' => \App\Support\MenuDescriptions::for($i['name_en'])[1] ?? $i['description_en'] ?? null,
                     'price' => $i['price'],
                     'image' => $this->image((isset($i['photo_of']) ? self::NO_RICE_PHOTOS[$i['photo_of']] ?? null : null)
                         ?? self::PHOTOS[$i['photo_of'] ?? $i['name_en']] ?? $i['image']),

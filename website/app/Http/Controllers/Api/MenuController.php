@@ -9,6 +9,13 @@ use App\Services\OrderService;
 
 class MenuController extends Controller
 {
+    /** [{slug, title, body, url}] for the account page of the app. */
+    public function pages()
+    {
+        return collect(\App\Support\Pages::SLUGS)->map(fn ($s) => ['slug' => $s] + \App\Support\Pages::get($s)
+            + ['url' => url(\App\Support\Pages::PATHS[$s])])->values();
+    }
+
     public function config()
     {
         return [

@@ -28,6 +28,13 @@ class SiteController extends Controller
         ]);
     }
 
+    /** Terms, refund policy, payment policy. */
+    public function page(string $slug)
+    {
+        $page = \App\Support\Pages::get($slug);
+        return view('site.page', ['slug' => $slug, 'page' => $page, 'blocks' => \App\Support\Pages::blocks($page['body'])]);
+    }
+
     public function branches()
     {
         return view('site.branches', ['branches' => Branch::active()->get()]);

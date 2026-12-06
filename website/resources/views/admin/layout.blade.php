@@ -38,6 +38,7 @@
       <a href="{{ route('admin.menu') }}" @class(['on' => request()->routeIs('admin.menu', 'admin.items*')])>{!! $svg('menu') !!}<span>{{ __('admin.menu') }}</span></a>
       <a href="{{ route('admin.settings') }}" @class(['on' => request()->routeIs('admin.settings*')])>{!! $svg('settings') !!}<span>{{ __('admin.settings') }}</span></a>
       <a class="hide-m" href="{{ route('admin.branches') }}" @class(['on' => request()->routeIs('admin.branches*')])>{!! $svg('branches') !!}<span>{{ __('admin.branches') }}</span></a>
+      <a class="hide-m" href="{{ route('admin.pages') }}" @class(['on' => request()->routeIs('admin.pages*')])>{!! $svg('orders') !!}<span>{{ __('admin.pages') }}</span></a>
     </nav>
     <div class="anav foot">
       <a href="{{ route('home') }}" target="_blank">{!! $svg('site') !!}<span>{{ __('admin.view_site') }}</span></a>

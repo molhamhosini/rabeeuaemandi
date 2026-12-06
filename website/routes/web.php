@@ -9,6 +9,9 @@ Route::get('/', [SiteController::class, 'home'])->name('home');
 Route::get('/menu', [SiteController::class, 'menu'])->name('menu');
 Route::get('/branches', [SiteController::class, 'branches'])->name('branches');
 Route::get('/checkout', [SiteController::class, 'checkout'])->name('checkout');
+foreach (\App\Support\Pages::PATHS as $slug => $path) {
+    Route::get('/'.$path, [SiteController::class, 'page'])->defaults('slug', $slug)->name('page.'.$slug);
+}
 Route::post('/checkout', [SiteController::class, 'placeOrder'])->middleware('throttle:10,1')->name('checkout.store');
 Route::get('/order/{order}', [SiteController::class, 'order'])->name('order.show');
 Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
@@ -36,6 +39,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
         Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
         Route::get('branches', [Admin\BranchController::class, 'index'])->name('branches');
+        Route::get('pages', [Admin\PagesController::class, 'index'])->name('pages');
+        Route::put('pages', [Admin\PagesController::class, 'update'])->name('pages.update');
         Route::put('branches/{branch}', [Admin\BranchController::class, 'update'])->name('branches.update');
     });
 });

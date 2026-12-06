@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'chef_painter.dart';
 
-/// First thing people see, about 3 seconds: on the dark brown of the brand, a gold ring draws
-/// itself around the logo, the name and a short line fade in, and the mansaf rises into view
-/// on a warm glow. [onDone] is called when the animation ends (a tap skips it).
+/// First thing people see, about 3.6 seconds: on the dark brown of the brand, a gold ring draws
+/// itself around the logo, the name and a short line fade in, the mansaf rises into view on a warm
+/// glow, and a cartoon cook pops up behind it, waving his ladle while steam rises.
+/// [onDone] is called when the animation ends (a tap skips it).
 class SplashScreen extends StatefulWidget {
   final VoidCallback? onDone;
   const SplashScreen({super.key, this.onDone});
@@ -16,7 +18,7 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2900))
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600))
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) _finish();
     })
@@ -24,11 +26,13 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   bool _done = false;
 
   // each part plays in its own slice of the timeline
-  late final _ring = CurvedAnimation(parent: _c, curve: const Interval(0, .38, curve: Curves.easeInOutCubic));
-  late final _logo = CurvedAnimation(parent: _c, curve: const Interval(.08, .40, curve: Curves.easeOutBack));
-  late final _name = CurvedAnimation(parent: _c, curve: const Interval(.32, .58, curve: Curves.easeOut));
-  late final _line = CurvedAnimation(parent: _c, curve: const Interval(.45, .70, curve: Curves.easeOut));
-  late final _dish = CurvedAnimation(parent: _c, curve: const Interval(.38, .82, curve: Curves.easeOutCubic));
+  late final _ring = CurvedAnimation(parent: _c, curve: const Interval(0, .30, curve: Curves.easeInOutCubic));
+  late final _logo = CurvedAnimation(parent: _c, curve: const Interval(.06, .32, curve: Curves.easeOutBack));
+  late final _name = CurvedAnimation(parent: _c, curve: const Interval(.26, .48, curve: Curves.easeOut));
+  late final _line = CurvedAnimation(parent: _c, curve: const Interval(.36, .56, curve: Curves.easeOut));
+  late final _dish = CurvedAnimation(parent: _c, curve: const Interval(.30, .62, curve: Curves.easeOutCubic));
+  late final _chef = CurvedAnimation(parent: _c, curve: const Interval(.50, .74, curve: Curves.elasticOut));
+  late final _steam = CurvedAnimation(parent: _c, curve: const Interval(.60, .80, curve: Curves.easeOut));
 
   @override
   void didChangeDependencies() {
@@ -52,6 +56,14 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final dishW = math.min(size.width * .98, 620.0);
+    final dishH = dishW * 440 / 1200; // the photo is 1200 x 440
+    final dishBottom = size.height * .13; // raised a little from the bottom edge
+    final chefW = math.min(size.width * .5, 280.0);
+    final chefH = chefW * 1.2;
+    final t = _c.value;
+    // after popping up the cook waves his ladle three times and blinks once
+    final wave = t < .62 ? 0.0 : math.sin((t - .62) / .38 * math.pi * 6);
+    final blink = (t > .84 && t < .88) ? 1.0 : 0.0;
     return Scaffold(
       backgroundColor: Brand.night,
       body: GestureDetector(
@@ -136,11 +148,22 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 const Spacer(),
               ]),
             ),
+            // the cook pops up from behind the dish, standing to its right
+            Positioned(
+              left: size.width * .5 - chefW * .12,
+              width: chefW,
+              height: chefH,
+              bottom: dishBottom + dishH * .42 - chefH * .35 * (1 - _chef.value.clamp(0.0, 1.2)),
+              child: Opacity(
+                opacity: (_chef.value * 3).clamp(0.0, 1.0),
+                child: CustomPaint(painter: ChefPainter(wave: wave, blink: blink)),
+              ),
+            ),
             // the mansaf rises from below
             Positioned(
               left: (size.width - dishW) / 2,
               width: dishW,
-              bottom: size.height * .07 - 60 * (1 - _dish.value),
+              bottom: dishBottom - 60 * (1 - _dish.value),
               child: Opacity(
                 opacity: _dish.value.clamp(0.0, 1.0),
                 child: Transform.scale(
@@ -148,6 +171,14 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   child: Image.asset('assets/images/splash-mansaf.webp', fit: BoxFit.contain),
                 ),
               ),
+            ),
+            // steam over the rice
+            Positioned(
+              left: (size.width - dishW) / 2 + dishW * .1,
+              width: dishW * .5,
+              bottom: dishBottom + dishH * .55,
+              height: dishH * 1.1,
+              child: IgnorePointer(child: CustomPaint(painter: SteamPainter((t * 2.4) % 1, _steam.value))),
             ),
           ]),
         ),

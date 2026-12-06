@@ -15,7 +15,7 @@
 <meta property="og:image" content="{{ asset('images/photos/hero-chicken.webp') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/site.css') }}?v=8">
+<link rel="stylesheet" href="{{ asset('css/site.css') }}?v=9">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
 <body class="{{ $rtl ? 'ar' : 'en' }}">
@@ -60,6 +60,12 @@
       <a href="https://instagram.com/rabeeemaratmandi" target="_blank" rel="noopener">Instagram</a>
       <a href="mailto:info@rabeeuaemandi.com">info@rabeeuaemandi.com</a>
       <a href="{{ route('menu') }}">{{ __('site.nav.menu') }}</a>
+    </div>
+    <div>
+      <h4>{{ __('site.footer.policies') }}</h4>
+      @foreach(\App\Support\Pages::SLUGS as $ps)
+        <a href="{{ route('page.'.$ps) }}">{{ \App\Support\Pages::get($ps)['title'] }}</a>
+      @endforeach
     </div>
     <div class="copy"><span>© {{ date('Y') }} {{ __('site.brand') }}. {{ __('site.footer.rights') }}</span><span>{{ __('site.prices_incl_vat') }}</span></div>
   </div>

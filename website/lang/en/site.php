@@ -83,7 +83,7 @@ return [
         'statuses' => ['new' => 'New', 'confirmed' => 'Confirmed', 'preparing' => 'Preparing', 'out_for_delivery' => 'On the way', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
         'payments' => ['unpaid' => 'On delivery', 'pending' => 'Awaiting payment', 'paid' => 'Paid', 'failed' => 'Failed', 'refunded' => 'Refunded'],
     ],
-    'footer' => ['rights' => 'All rights reserved', 'follow' => 'Follow us', 'admin' => 'Admin'],
+    'footer' => ['rights' => 'All rights reserved', 'follow' => 'Follow us', 'policies' => 'Policies', 'admin' => 'Admin'],
     'install_app' => 'Get the app',
     'admin' => [
         'addon_groups' => 'Extra choices (rice type, serving, extras)', 'addon_hint' => 'One choice per line: Arabic name | English name | extra price. Leave the price empty if free. Clear the group name to remove it.',
