@@ -64,7 +64,7 @@ class DishCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Brand.line)),
       child: InkWell(
-        onTap: () => addToCart(context, item),
+        onTap: () => DishScreen.open(context, item),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AspectRatio(aspectRatio: 4 / 3, child: DishImage(item)),
           Expanded(
@@ -109,7 +109,7 @@ class _AddButton extends StatelessWidget {
       );
 }
 
-/// Adds directly, or opens a sheet to pick the type / size and extra choices (rice, serving, extras).
+/// Adds directly, or opens the dish page to pick the type / size and extra choices (rice, plates, extras).
 Future<void> addToCart(BuildContext context, MenuItem item) async {
   final s = AppScope.read(context);
   if (!item.hasChoices) {
@@ -117,18 +117,7 @@ Future<void> addToCart(BuildContext context, MenuItem item) async {
     _toast(context, tr('added', s.lang));
     return;
   }
-  final picked = await showModalBottomSheet<(ItemOption?, List<Addon>)>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Brand.cream,
-    constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .9),
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (_) => _OptionSheet(item: item, lang: s.lang),
-  );
-  if (picked != null && context.mounted) {
-    s.add(item, picked.$1, picked.$2);
-    _toast(context, tr('added', s.lang));
-  }
+  await DishScreen.open(context, item);
 }
 
 void _toast(BuildContext context, String msg) {
@@ -137,16 +126,30 @@ void _toast(BuildContext context, String msg) {
     ..showSnackBar(SnackBar(content: Text(msg), duration: const Duration(milliseconds: 1200)));
 }
 
-class _OptionSheet extends StatefulWidget {
+/// A dish on its own page: photo, description, choices, how many, a note for the kitchen, and
+/// drinks, salads and sweets to add with it.
+class DishScreen extends StatefulWidget {
   final MenuItem item;
   final String lang;
-  const _OptionSheet({required this.item, required this.lang});
+  const DishScreen({super.key, required this.item, required this.lang});
+
+  static Future<void> open(BuildContext context, MenuItem item) => Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => DishScreen(item: item, lang: AppScope.read(context).lang)));
 
   @override
-  State<_OptionSheet> createState() => _OptionSheetState();
+  State<DishScreen> createState() => _DishScreenState();
 }
 
-class _OptionSheetState extends State<_OptionSheet> {
+class _DishScreenState extends State<DishScreen> {
+  int qty = 1;
+  final note = TextEditingController();
+
+  @override
+  void dispose() {
+    note.dispose();
+    super.dispose();
+  }
+
   late ItemOption? selected = widget.item.options.isEmpty ? null : widget.item.options.first;
   final Map<int, Set<int>> picks = {}; // group id -> ticked addon ids
   final Map<int, int> counts = {}; // addon id -> how many (plates, extra chutney)
@@ -181,7 +184,8 @@ class _OptionSheetState extends State<_OptionSheet> {
         if (missing == g.id && picked(g)) missing = null;
       });
 
-  double get total => (selected?.price ?? widget.item.price ?? 0) + chosen.fold(0.0, (t, a) => t + a.price);
+  double get unit => (selected?.price ?? widget.item.price ?? 0) + chosen.fold(0.0, (t, a) => t + a.price);
+  double get total => unit * qty;
 
   void toggle(AddonGroup g, Addon a) => setState(() {
         final set = picks.putIfAbsent(g.id, () => <int>{});
@@ -205,7 +209,103 @@ class _OptionSheetState extends State<_OptionSheet> {
         return;
       }
     }
-    Navigator.pop(context, (selected, chosen));
+    final s = AppScope.read(context);
+    s.add(widget.item, selected, chosen, qty, note.text.trim().replaceAll(RegExp(r'\s+'), ' '));
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(tr('added', widget.lang)), duration: const Duration(milliseconds: 1200)));
+  }
+
+  Widget _qtyRow() {
+    final l = widget.lang;
+    Widget btn(IconData icon, VoidCallback? on) => IconButton.filledTonal(
+          onPressed: on,
+          icon: Icon(icon),
+          style: IconButton.styleFrom(backgroundColor: Brand.sand, foregroundColor: Brand.brown, minimumSize: const Size(44, 44)),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Row(children: [
+        Expanded(child: Text(tr('quantity', l), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Brand.brown))),
+        btn(Icons.remove, qty > 1 ? () => setState(() => qty--) : null),
+        SizedBox(width: 44, child: Text('$qty', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20))),
+        btn(Icons.add, qty < 50 ? () => setState(() => qty++) : null),
+      ]),
+    );
+  }
+
+  Widget _noteField() {
+    final l = widget.lang;
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('dish_note', l), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Brand.brown)),
+        const SizedBox(height: 8),
+        TextField(
+          controller: note,
+          maxLength: 200,
+          minLines: 2,
+          maxLines: 4,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(hintText: tr('dish_note_hint', l), filled: true, fillColor: Colors.white),
+        ),
+      ]),
+    );
+  }
+
+  /// "Add to your order": drinks, salads, sweets; one tap adds one to the cart.
+  Widget _suggestions(AppState s) {
+    final l = widget.lang;
+    final list = s.suggestionsFor(widget.item);
+    if (list.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('goes_well', l), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Brand.brown)),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 186,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: list.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (_, i) {
+              final it = list[i];
+              final n = s.inCart(it);
+              return Container(
+                width: 128,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: n > 0 ? Brand.gold : Brand.line, width: 1.4)),
+                clipBehavior: Clip.antiAlias,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  SizedBox(height: 84, child: DishImage(it, height: 84)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                    child: Text(it.name.of(l), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, height: 1.25)),
+                  ),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 6, 6),
+                    child: Row(children: [
+                      Expanded(child: Price(it.price ?? 0, size: 13)),
+                      if (n > 0)
+                        Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Text('×$n', style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.gold2))),
+                      IconButton.filled(
+                        tooltip: tr('add', l),
+                        onPressed: () => s.add(it),
+                        icon: const Icon(Icons.add, size: 18),
+                        style: IconButton.styleFrom(backgroundColor: Brand.brown, foregroundColor: Colors.white, minimumSize: const Size(32, 32), padding: EdgeInsets.zero),
+                      ),
+                    ]),
+                  ),
+                ]),
+              );
+            },
+          ),
+        ),
+      ]),
+    );
   }
 
   Widget _head(String title, bool required, {bool flagged = false}) => Padding(
@@ -292,62 +392,75 @@ class _OptionSheetState extends State<_OptionSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppScope.of(context);
     final l = widget.lang;
     final item = widget.item;
-    return SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Flexible(
-          child: SingleChildScrollView(
+    final top = MediaQuery.of(context).padding.top;
+    return Scaffold(
+      backgroundColor: Brand.cream,
+      body: CustomScrollView(slivers: [
+        SliverAppBar(
+          pinned: true,
+          expandedHeight: 250,
+          backgroundColor: Brand.cream,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          leading: Padding(
+            padding: const EdgeInsets.all(6),
+            child: IconButton.filled(
+              tooltip: tr('close', l),
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close),
+              style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.brown, elevation: 2),
+            ),
+          ),
+          flexibleSpace: FlexibleSpaceBar(background: Padding(padding: EdgeInsets.only(top: top), child: DishImage(item, height: 250))),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Stack(children: [
-                ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(24)), child: SizedBox(height: 170, child: DishImage(item, height: 170))),
-                PositionedDirectional(
-                  top: 10,
-                  end: 10,
-                  child: IconButton.filled(
-                    tooltip: tr('close', l),
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                    style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.brown, elevation: 2),
-                  ),
-                ),
-              ]),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(item.name.of(l), style: Theme.of(context).textTheme.headlineMedium),
-                  if (!item.description.isEmpty)
-                    Padding(padding: const EdgeInsets.only(top: 4), child: Text(item.description.of(l), style: const TextStyle(color: Brand.muted))),
-                  if (item.options.isNotEmpty) ...[
-                    _head(tr('choose_one', l), true),
-                    for (final o in item.options)
-                      _choice(on: o == selected, square: false, label: o.name.of(l), price: o.price, plus: false, onTap: () => setState(() => selected = o)),
-                  ],
-                  for (final g in item.addonGroups) ...[
-                    _head(g.name.of(l), g.required, flagged: missing == g.id),
-                    for (final a in g.addons)
-                      if (g.counted(a))
-                        _counter(g, a)
-                      else
-                      _choice(
-                        on: picks[g.id]?.contains(a.id) ?? false,
-                        square: g.multiple,
-                        label: a.name.of(l),
-                        price: a.price,
-                        plus: true,
-                        onTap: () => toggle(g, a),
-                      ),
-                  ],
-                ]),
-              ),
+              Text(item.name.of(l), style: Theme.of(context).textTheme.headlineMedium),
+              if (!item.description.isEmpty)
+                Padding(padding: const EdgeInsets.only(top: 6), child: Text(item.description.of(l), style: const TextStyle(color: Brand.muted, height: 1.6))),
+              if (item.options.isNotEmpty) ...[
+                _head(tr('choose_one', l), true),
+                for (final o in item.options)
+                  _choice(on: o == selected, square: false, label: o.name.of(l), price: o.price, plus: false, onTap: () => setState(() => selected = o)),
+              ],
+              for (final g in item.addonGroups) ...[
+                _head(g.name.of(l), g.required, flagged: missing == g.id),
+                for (final a in g.addons)
+                  if (g.counted(a))
+                    _counter(g, a)
+                  else
+                    _choice(
+                      on: picks[g.id]?.contains(a.id) ?? false,
+                      square: g.multiple,
+                      label: a.name.of(l),
+                      price: a.price,
+                      plus: true,
+                      onTap: () => toggle(g, a),
+                    ),
+              ],
+              _qtyRow(),
+              _noteField(),
+              _suggestions(s),
             ]),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-          child: FilledButton(onPressed: confirm, child: Text('+ ${tr('add', l)} · ${money(total)} ${tr('aed', l)}')),
-        ),
       ]),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+          decoration: const BoxDecoration(color: Brand.card, border: Border(top: BorderSide(color: Brand.line))),
+          child: FilledButton(
+            onPressed: item.price == null && item.options.isEmpty ? null : confirm,
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+            child: Text('+ ${tr('add', l)} · ${money(total)} ${tr('aed', l)}'),
+          ),
+        ),
+      ),
     );
   }
 }

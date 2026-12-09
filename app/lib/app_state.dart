@@ -11,12 +11,14 @@ class CartLine {
   final MenuItem item;
   final ItemOption? option;
   final List<Addon> addons;
+  /// The customer's note for this dish ("less salt"); lines with different notes stay apart.
+  final String note;
   int qty;
-  CartLine(this.item, this.option, this.qty, [this.addons = const []]);
+  CartLine(this.item, this.option, this.qty, [this.addons = const [], this.note = '']);
 
   double get unitPrice => (option?.price ?? item.price ?? 0) + addons.fold(0.0, (a, x) => a + x.price);
   double get total => unitPrice * qty;
-  String get key => lineKey(item, option, addons);
+  String get key => lineKey(item, option, addons, note);
 
   /// "Mandi, Number of plates: 3, Extra chutney ×2"
   String addonsLabel(String lang) {
@@ -31,8 +33,8 @@ class CartLine {
     return parts.join(lang == 'en' ? ', ' : '، ');
   }
 
-  static String lineKey(MenuItem item, ItemOption? option, List<Addon> addons) =>
-      '${item.id}:${option?.id ?? ''}:${(addons.map((a) => a.id).toList()..sort()).join(',')}';
+  static String lineKey(MenuItem item, ItemOption? option, List<Addon> addons, [String note = '']) =>
+      '${item.id}:${option?.id ?? ''}:${(addons.map((a) => a.id).toList()..sort()).join(',')}:$note';
 }
 
 /// Holds language, menu data and the cart. Widgets rebuild via ListenableBuilder.
@@ -111,6 +113,17 @@ class AppState extends ChangeNotifier {
     }
     return best;
   }
+
+  /// Drinks, salads, sweets and rice the dish page suggests adding: no choices needed, served at this branch.
+  List<MenuItem> suggestionsFor(MenuItem item) {
+    const order = ['drinks', 'salads', 'sweets', 'rice'];
+    final cats = categories.where((c) => order.contains(c.slug)).toList()..sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
+    if (cats.any((c) => c.id == item.categoryId)) return const [];
+    return [for (final c in cats) ...c.items.where((i) => !i.hasChoices && i.price != null && i.availableAt(branch))];
+  }
+
+  /// How many of a dish (any choices) are in the cart.
+  int inCart(MenuItem item) => cart.where((l) => l.item.id == item.id).fold(0, (t, l) => t + l.qty);
 
   List<MenuItem> get featured => categories.expand((c) => c.items).where((i) => i.featured && i.availableAt(branch)).toList();
   int get count => cart.fold(0, (a, l) => a + l.qty);
@@ -207,13 +220,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void add(MenuItem item, [ItemOption? option, List<Addon> addons = const []]) {
-    final key = CartLine.lineKey(item, option, addons);
+  void add(MenuItem item, [ItemOption? option, List<Addon> addons = const [], int qty = 1, String note = '']) {
+    final key = CartLine.lineKey(item, option, addons, note);
     final ex = cart.where((l) => l.key == key);
     if (ex.isNotEmpty) {
-      ex.first.qty++;
+      ex.first.qty += qty;
     } else {
-      cart.add(CartLine(item, option, 1, addons));
+      cart.add(CartLine(item, option, qty, addons, note));
     }
     notifyListeners();
   }
@@ -262,7 +275,7 @@ class AppState extends ChangeNotifier {
         if (scheduledAt != null) 'scheduled_at': scheduledAt,
         if (location != null && fulfillment == 'delivery') ...{'lat': location.$1, 'lng': location.$2},
         if (areaId != null && fulfillment == 'delivery') 'area_id': areaId,
-        'items': cart.map((l) => {'item_id': l.item.id, 'option_id': l.option?.id, 'addon_ids': l.addons.map((a) => a.id).toList(), 'quantity': l.qty}).toList(),
+        'items': cart.map((l) => {'item_id': l.item.id, 'option_id': l.option?.id, 'addon_ids': l.addons.map((a) => a.id).toList(), 'quantity': l.qty, if (l.note.isNotEmpty) 'note': l.note}).toList(),
       };
 
   String encodeCart() => jsonEncode(cart.map((l) => l.key).toList());
