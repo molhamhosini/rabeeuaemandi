@@ -58,7 +58,13 @@ class AdminPanelTest extends TestCase
     {
         $this->postJson('/api/v1/orders', $this->order())->assertCreated();
         $o = Order::first();
-        $this->actingAs($this->admin())->patchJson("/admin/orders/{$o->code}", ['status' => 'confirmed'])->assertOk()->assertJson(['status' => 'confirmed']);
+        // accepting goes straight to "preparing": no separate "start preparing" step
+        $this->assertSame(['preparing', 'admin.next.new'], \App\Http\Controllers\Admin\OrderController::nextStep($o));
+        $this->actingAs($this->admin())->patchJson("/admin/orders/{$o->code}", ['status' => 'preparing'])->assertOk()->assertJson(['status' => 'preparing']);
+        $this->assertSame('completed', \App\Http\Controllers\Admin\OrderController::nextStep($o->fresh())[0]); // pickup order: ready for pickup
+        // an order already "confirmed" (or paid by card) also skips straight to the step after preparing
+        $o->update(['status' => 'confirmed']);
+        $this->assertNotSame('preparing', \App\Http\Controllers\Admin\OrderController::nextStep($o->fresh())[0]);
 
         $this->post('/admin/pause', ['paused' => 1])->assertRedirect();
         $this->assertFalse($this->getJson('/api/v1/config')->json('taking_orders'));

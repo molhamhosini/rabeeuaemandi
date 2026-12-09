@@ -95,7 +95,7 @@ window.ADMIN = {
   t: {rejectConfirm: @json(__('admin.reject_confirm')), soundOn: @json(__('admin.sound_ready')), newToast: @json(__('admin.new_order_toast')), error: @json(__('admin.error'))},
 };
 </script>
-<script src="{{ asset('js/admin.js') }}?v=1"></script>
+<script src="{{ asset('js/admin.js') }}?v=2"></script>
 @stack('scripts')
 </body>
 </html>

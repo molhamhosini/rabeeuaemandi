@@ -109,13 +109,13 @@ class OrderController extends Controller
         return back()->with('ok', __($request->boolean('paused') ? 'admin.paused_on' : 'admin.paused_off'));
     }
 
-    /** The next step for an order, as [status, label key], or null when it is finished. */
+    /** The next step for an order (orders paid by card arrive "confirmed" and skip to the same step as "preparing"), as [status, label key], or null when it is finished. */
     public static function nextStep(Order $o): ?array
     {
         return match ($o->status) {
-            'new' => ['confirmed', 'admin.next.new'],
-            'confirmed' => ['preparing', 'admin.next.confirmed'],
-            'preparing' => $o->fulfillment === 'delivery' ? ['out_for_delivery', 'admin.next.preparing_delivery'] : ['completed', 'admin.next.preparing_pickup'],
+            // accepting an order starts preparing it straight away (no separate "start preparing" step)
+            'new' => ['preparing', 'admin.next.new'],
+            'confirmed', 'preparing' => $o->fulfillment === 'delivery' ? ['out_for_delivery', 'admin.next.preparing_delivery'] : ['completed', 'admin.next.preparing_pickup'],
             'out_for_delivery' => ['completed', 'admin.next.out_for_delivery'],
             default => null,
         };

@@ -34,7 +34,7 @@
                 <button type="button" class="btn-s no" data-step="{{ route('admin.orders.update', $o) }}" data-status="cancelled">{{ __('admin.reject') }}</button>
               @endif
               @if($next)
-                <button type="button" class="btn-s {{ $o->status === 'new' ? 'ok' : '' }}" data-step="{{ route('admin.orders.update', $o) }}" data-status="{{ $next[0] }}" data-ticket="{{ route('admin.orders.ticket', $o) }}">{{ __($next[1]) }}</button>
+                <button type="button" class="btn-s {{ $o->status === 'new' ? 'ok' : '' }}" data-step="{{ route('admin.orders.update', $o) }}" data-status="{{ $next[0] }}" @if($o->status === 'new') data-accept @endif data-ticket="{{ route('admin.orders.ticket', $o) }}">{{ __($next[1]) }}</button>
               @endif
             </span>
           </div>

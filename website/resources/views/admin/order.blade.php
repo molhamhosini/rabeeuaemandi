@@ -12,7 +12,7 @@
     <div class="card" style="margin-bottom:16px">
       <h3>{{ __('admin.status') }}</h3>
       <div class="acts-row" style="margin-bottom:12px">
-        @if($next)<button type="button" class="btn-s ok lg" data-step="{{ route('admin.orders.update', $order) }}" data-status="{{ $next[0] }}" data-ticket="{{ route('admin.orders.ticket', $order) }}">{{ __($next[1]) }}</button>@endif
+        @if($next)<button type="button" class="btn-s ok lg" data-step="{{ route('admin.orders.update', $order) }}" data-status="{{ $next[0] }}" @if($order->status === 'new') data-accept @endif data-ticket="{{ route('admin.orders.ticket', $order) }}">{{ __($next[1]) }}</button>@endif
         <button type="button" class="btn-s gold lg" data-print="{{ route('admin.orders.ticket', $order) }}"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>{{ __('admin.print') }}</button>
         @unless(in_array($order->status, ['cancelled', 'completed']))
           <button type="button" class="btn-s no lg" data-step="{{ route('admin.orders.update', $order) }}" data-status="cancelled" data-confirm="{{ __('admin.cancel_confirm') }}">{{ __('admin.cancel') }}</button>

@@ -13,7 +13,7 @@ return [
     'tab_all' => 'الكل', 'tab_new' => 'جديدة', 'tab_active' => 'قيد التنفيذ', 'tab_scheduled' => 'حجوزات', 'tab_done' => 'مكتملة', 'tab_cancelled' => 'ملغية',
     'search_ph' => 'ابحث برقم الطلب أو الاسم أو الهاتف', 'from' => 'من', 'to' => 'إلى', 'all_branches' => 'كل الفروع', 'filter' => 'بحث', 'clear' => 'مسح',
     'results' => ':n طلب', 'total_of' => 'المجموع :v',
-    'next' => ['new' => 'تأكيد', 'confirmed' => 'بدء التحضير', 'preparing_delivery' => 'خرج للتوصيل', 'preparing_pickup' => 'جاهز للاستلام', 'out_for_delivery' => 'تم التسليم'],
+    'next' => ['new' => 'قبول وتحضير', 'confirmed' => 'بدء التحضير', 'preparing_delivery' => 'خرج للتوصيل', 'preparing_pickup' => 'جاهز للاستلام', 'out_for_delivery' => 'تم التسليم'],
     'cancel' => 'إلغاء الطلب', 'cancel_confirm' => 'هل تريد إلغاء الطلب فعلًا؟',
     'print' => 'طباعة للمطبخ', 'call' => 'اتصال', 'whatsapp' => 'واتساب', 'map' => 'الخريطة', 'back' => 'العودة إلى الطلبات',
     'placed' => 'وقت الطلب', 'when' => 'موعد الطلب', 'asap' => 'بأسرع وقت', 'items' => 'الأصناف', 'payment' => 'الدفع', 'status' => 'الحالة',
