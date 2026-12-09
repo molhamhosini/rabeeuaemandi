@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 /// A cartoon cook drawn in code for the splash: tall pleated chef's hat, warm smiling face with a curled
-/// moustache and a neat beard, white double-breasted coat with a red neckerchief, one hand waving a
+/// moustache, white double-breasted coat with a red neckerchief, one hand waving a
 /// ladle and the other presenting the mansaf. Drawn in a 200 x 240 box, scaled to the canvas.
 /// [wave] is the ladle arm's swing (-1..1), [blink] closes the eyes (0 open, 1 shut).
 class ChefPainter extends CustomPainter {
@@ -152,23 +152,12 @@ class ChefPainter extends CustomPainter {
         bottomLeft: const Radius.elliptical(32, 38), bottomRight: const Radius.elliptical(32, 38)));
     _shape(c, facePath, _radial(face, const [_skinLight, _skin, _skinDark], center: const Alignment(-.3, -.35), radius: 1.0));
 
-    // neat beard along the jaw, under the face line
-    final beard = Path()
-      ..moveTo(69, 112)
-      ..quadraticBezierTo(70, 140, 100, 146)
-      ..quadraticBezierTo(130, 140, 131, 112)
-      ..quadraticBezierTo(126, 130, 114, 134)
-      ..quadraticBezierTo(100, 128, 86, 134)
-      ..quadraticBezierTo(74, 130, 69, 112)
-      ..close();
-    c.drawPath(beard, _grad(const Rect.fromLTRB(69, 112, 131, 146), const [_hairLight, _hair], from: Alignment.topCenter, to: Alignment.bottomCenter));
-
     // sideburns peeking under the hat
     for (final flip in const [-1.0, 1.0]) {
       final p = Path()
         ..moveTo(100 + 31 * flip, 88)
-        ..quadraticBezierTo(100 + 33 * flip, 100, 100 + 31 * flip, 112)
-        ..lineTo(100 + 27 * flip, 108)
+        ..quadraticBezierTo(100 + 33 * flip, 96, 100 + 31.5 * flip, 104)
+        ..lineTo(100 + 27.5 * flip, 101)
         ..quadraticBezierTo(100 + 27 * flip, 96, 100 + 25 * flip, 88)
         ..close();
       c.drawPath(p, _fill(_hair));

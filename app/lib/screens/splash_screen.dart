@@ -95,7 +95,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     final dishW = math.min(size.width * .98, 620.0);
     final dishH = dishW * 440 / 1200; // the photo is 1200 x 440
     final dishBottom = size.height * .13; // raised a little from the bottom edge
-    final chefW = math.min(size.width * .5, 280.0);
+    final chefW = math.min(size.width * .6, 340.0);
     final chefH = chefW * 1.2;
     final t = _c.value;
     // after popping up the cook waves his ladle three times and blinks once
@@ -231,10 +231,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 ),
                 // the cook pops up from behind the dish, standing to its right
                 Positioned(
-                  left: size.width * .5 - chefW * .12,
+                  left: size.width * .5 - chefW * .16,
                   width: chefW,
                   height: chefH,
-                  bottom: dishBottom + dishH * .42 - chefH * .35 * (1 - _chef.value.clamp(0.0, 1.2)),
+                  bottom: dishBottom + dishH * .5 - chefH * .35 * (1 - _chef.value.clamp(0.0, 1.2)),
                   child: Opacity(
                     opacity: (_chef.value * 3).clamp(0.0, 1.0),
                     child: CustomPaint(
