@@ -237,7 +237,8 @@ class OrderService
                 \App\Models\CustomerPoint::create(['customer_id' => $customer->id, 'order_id' => $order->id, 'points' => -$pointsUsed, 'reason' => 'redeem']);
             }
 
-            return $order->load('items', 'branch');
+            // refresh so database defaults (status = new) are on the model the API returns
+            return $order->refresh()->load('items', 'branch');
         });
     }
 

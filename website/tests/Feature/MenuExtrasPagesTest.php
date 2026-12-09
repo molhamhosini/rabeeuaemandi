@@ -81,6 +81,8 @@ class MenuExtrasPagesTest extends TestCase
             'items' => [['item_id' => $item->id, 'quantity' => 1, 'note' => "بدون  بصل\n"]],
         ])->assertCreated()->json('order');
         $this->assertSame('ملاحظة: بدون بصل', $order['items'][0]['details']['ar']);
+        // the app reads status as a string: it must not come back null
+        $this->assertSame('new', $order['status']);
     }
 
     public function test_policy_pages_on_site_api_and_admin(): void

@@ -91,7 +91,8 @@ class Api {
     final res = await _client.post(_u('orders'), headers: _h(lang, json: true), body: jsonEncode(body));
     final data = _read(res, ok: 201);
     final o = data['order'];
-    return PlacedOrder(o['code'], o['status'], o['payment_status'], (o['total'] as num).toDouble(), data['redirect'] as String?);
+    return PlacedOrder(o['code'] as String, (o['status'] as String?) ?? 'new', (o['payment_status'] as String?) ?? 'unpaid',
+        (o['total'] as num).toDouble(), data['redirect'] as String?);
   }
 
   Future<Map<String, dynamic>> order(String code, String lang) async =>
