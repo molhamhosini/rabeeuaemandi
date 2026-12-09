@@ -41,6 +41,8 @@ class CartScreen extends StatelessWidget {
                       if (line.addons.isNotEmpty)
                         Text(line.addonsLabel(l),
                             style: const TextStyle(color: Brand.gold2, fontSize: 13, fontWeight: FontWeight.w600)),
+                      if (line.note.isNotEmpty)
+                        Text('${tr('note', l)}: ${line.note}', style: const TextStyle(color: Brand.muted, fontSize: 13, fontStyle: FontStyle.italic)),
                       Price(line.unitPrice, size: 14),
                     ]),
                   ),

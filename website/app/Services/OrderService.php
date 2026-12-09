@@ -36,6 +36,8 @@ class OrderService
             'items.*.addon_ids' => 'nullable|array|max:30',
             'items.*.addon_ids.*' => 'integer',
             'items.*.quantity' => 'required|integer|min:1|max:50',
+            // the customer's note for this dish ("less salt", "no onion")
+            'items.*.note' => 'nullable|string|max:200',
             // points the signed-in customer wants to spend on this order
             'use_points' => 'nullable|integer|min:0|max:10000000',
         ];
@@ -174,6 +176,11 @@ class OrderService
                     }
                 }
                 [$addons, $extra, $detailsAr, $detailsEn] = $this->pickAddons($item, $row['addon_ids'] ?? []);
+                // the dish note travels with the details, so the board, receipt and WhatsApp text show it
+                if ($note = trim(preg_replace('/\s+/u', ' ', (string) ($row['note'] ?? '')))) {
+                    $detailsAr = ltrim($detailsAr.' · ملاحظة: '.$note, ' ·');
+                    $detailsEn = ltrim($detailsEn.' · Note: '.$note, ' ·');
+                }
                 $unit = (float) ($option?->price ?? $item->price) + $extra;
                 $qty = (int) $row['quantity'];
                 $subtotal += $unit * $qty;

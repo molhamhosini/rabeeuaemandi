@@ -71,6 +71,18 @@ class MenuExtrasPagesTest extends TestCase
         $this->assertEquals(30 + 8, $order['subtotal']);
     }
 
+    public function test_a_dish_note_reaches_the_order_details(): void
+    {
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-11-28 14:00', 'Asia/Dubai'));
+        $item = Item::where('name_en', 'Arabic Salad')->first();
+        $order = $this->postJson('/api/v1/orders', [
+            'branch_id' => \App\Models\Branch::first()->id, 'customer_name' => 'A', 'customer_phone' => '0501234567',
+            'fulfillment' => 'pickup', 'payment_method' => 'whatsapp',
+            'items' => [['item_id' => $item->id, 'quantity' => 1, 'note' => "بدون  بصل\n"]],
+        ])->assertCreated()->json('order');
+        $this->assertSame('ملاحظة: بدون بصل', $order['items'][0]['details']['ar']);
+    }
+
     public function test_policy_pages_on_site_api_and_admin(): void
     {
         $this->get('/terms')->assertOk()->assertSee('الشروط والأحكام');
