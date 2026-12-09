@@ -19,6 +19,8 @@ class PlateCounterTest extends TestCase
     {
         parent::setUp();
         \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-11-28 14:00', 'Asia/Dubai'));
+        // these tests cover banquet rules with WhatsApp orders; the online-only rule has its own test
+        \App\Models\Setting::put('pay.online_only', false);
     }
 
     private function lamb(): Item

@@ -48,6 +48,8 @@
           @endforeach
         </div>
         @if(! $methods)<p class="err">{{ __('site.payment_unavailable') }}</p>@endif
+        @php($rule = \App\Services\OrderService::onlineOnlyRule())
+        <p class="lead-note" data-online-only="{{ json_encode($rule) }}" data-msg="{{ __('site.online_only', ['n' => $rule['max_meals']]) }}" data-no-card="{{ __('site.online_only_no_card') }}" hidden></p>
       </div>
     </div>
     <aside class="summary">

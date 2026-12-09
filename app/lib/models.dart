@@ -185,8 +185,13 @@ class AppConfig {
   final Loyalty loyalty;
   /// Extra AED added when the customer pays cash (0 = none).
   final double cashFee;
+  /// The owner's rule: banquets and cooking service, or more than [onlineMaxMeals] lamb and fish meals,
+  /// are paid by card only.
+  final bool onlineOnly;
+  final List<int> onlineAlways, onlineCounted;
+  final int onlineMaxMeals;
   AppConfig(this.cardPayment, this.instagram,
-      {this.cashFee = 0, this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false, this.loyalty = const Loyalty()});
+      {this.cashFee = 0, this.onlineOnly = false, this.onlineAlways = const [], this.onlineCounted = const [], this.onlineMaxMeals = 5, this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false, this.loyalty = const Loyalty()});
 
   factory AppConfig.fromJson(Map<String, dynamic> j) {
     final h = (j['hours'] as Map?) ?? {};
@@ -199,6 +204,10 @@ class AppConfig {
         takingOrders: j['taking_orders'] != false,
         accounts: j['accounts'] == true,
         cashFee: (j['cash_fee'] as num?)?.toDouble() ?? 0,
+        onlineOnly: (j['online_only'] as Map?)?['on'] == true,
+        onlineAlways: [for (final v in ((j['online_only'] as Map?)?['always'] as List?) ?? const []) (v as num).toInt()],
+        onlineCounted: [for (final v in ((j['online_only'] as Map?)?['counted'] as List?) ?? const []) (v as num).toInt()],
+        onlineMaxMeals: (((j['online_only'] as Map?)?['max_meals']) as num?)?.toInt() ?? 5,
         loyalty: j['loyalty'] is Map ? Loyalty.fromJson(j['loyalty']) : const Loyalty());
   }
 }

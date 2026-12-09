@@ -17,7 +17,7 @@
     if (ex) ex.qty++;
     else cart.push({key, item_id: item.id, option_id: option ? option.id : null, addon_ids: ids, name: item.name,
       option: option ? option.name : null, details: describe(addons),
-      price: (option ? option.price : item.price) + addons.reduce((t, a) => t + a.price, 0), image: item.image, lead: item.lead || 0, branches: item.branches || [], qty: 1});
+      price: (option ? option.price : item.price) + addons.reduce((t, a) => t + a.price, 0), image: item.image, lead: item.lead || 0, cat: item.cat || null, branches: item.branches || [], qty: 1});
     save(); toast(S.t.added);
   }
 
@@ -70,9 +70,24 @@
           <div class="qty"><button type="button" data-dec="${i}" aria-label="-">−</button><span>${l.qty}</span><button type="button" data-inc="${i}" aria-label="+">+</button></div>
         </div>`).join('');
     });
+    // the owner's rule: banquets, cooking service or many lamb/fish meals are paid by card only
+    const oo = $('[data-online-only]');
+    let blocked = false;
+    if (oo) {
+      const R = JSON.parse(oo.dataset.onlineOnly);
+      const meals = cart.filter(l => R.counted.includes(l.cat)).reduce((n, l) => n + l.qty, 0);
+      const need = R.on && (cart.some(l => R.always.includes(l.cat)) || meals > R.max_meals);
+      const card = $('input[name=payment_method][value=card]');
+      $$('input[name=payment_method]').forEach(r => { if (r.value !== 'card') { r.disabled = need; r.closest('label').classList.toggle('disabled', need); if (need && r.checked) r.checked = false; } });
+      if (need && card) card.checked = true;
+      blocked = need && !card;
+      oo.hidden = !need;
+      oo.textContent = need ? (card ? oo.dataset.msg : oo.dataset.noCard) : '';
+      oo.classList.toggle('err', blocked);
+    }
     const sub = $('[data-submit]');
-    if (sub) { const pm = $('input[name=payment_method]:checked'); sub.textContent = pm ? sub.dataset[pm.value === 'whatsapp' ? 'wa' : pm.value] : sub.dataset.wa; const cbx = $('input[name=branch_id]:checked'), bad = cbx ? cart.filter(l => !okAt(l.branches, cbx.value)) : [];
-      sub.disabled = !cart.length || !pm || sub.hasAttribute('data-paused') || bad.length > 0;
+    if (sub) { const pm = $('input[name=payment_method]:checked'); sub.textContent = pm ? sub.dataset[pm.value === 'whatsapp' ? 'wa' : pm.value] : (blocked ? sub.dataset.card : sub.dataset.wa); const cbx = $('input[name=branch_id]:checked'), bad = cbx ? cart.filter(l => !okAt(l.branches, cbx.value)) : [];
+      sub.disabled = !cart.length || !pm || blocked || sub.hasAttribute('data-paused') || bad.length > 0;
       const be = $('[data-branch-err]');
       if (be) { const bn = cbx ? (S.branches.find(b => b.id === Number(cbx.value)) || {}).name : ''; be.hidden = !bad.length; be.textContent = bad.map(l => S.t.notAtBranch.replace(':item', l.name).replace(':branch', bn)).join(' · '); } }
   }

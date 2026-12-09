@@ -39,6 +39,11 @@
         <div class="field"><label>{{ __('admin.set.cash_fee') }}</label><input type="number" name="cash_fee" min="0" max="100" step="0.5" value="{{ old('cash_fee', $cash_fee) }}" dir="ltr"><small class="sub">{{ __('admin.set.cash_fee_sub') }}</small></div>
       @endif
     @endforeach
+    <div class="sw">
+      <span><b>{{ __('admin.set.online_only') }}</b><small>{{ __('admin.set.online_only_sub') }} @if(! $stripe)<span style="color:#9B2A1E">{{ __('admin.set.online_only_no_card') }}</span>@endif</small></span>
+      <label class="toggle"><input type="checkbox" name="online_only" value="1" @checked(old('online_only', $online_only['on']))><i></i></label>
+    </div>
+    <div class="field"><label>{{ __('admin.set.online_only_meals') }}</label><input type="number" name="online_only_meals" min="0" max="100" step="1" value="{{ old('online_only_meals', $online_only['max_meals']) }}" dir="ltr"><small class="sub">{{ __('admin.set.online_only_meals_sub') }}</small></div>
   </div>
 
   <div class="card set-sec" id="stripe">

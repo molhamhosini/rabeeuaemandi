@@ -375,3 +375,8 @@ input[type=datetime-local]{font-family:inherit}
 .policy li{margin:4px 0}
 .policy-links{margin-top:30px;display:flex;gap:18px;flex-wrap:wrap}
 .policy-links a{color:var(--gold-2,#9a6e3b);text-decoration:underline}
+
+/* hidden summary rows and disabled buttons; the online-only payment notice */
+.sum[hidden]{display:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.lead-note.err{color:#9B2A1E;border-color:#E7B4AB;background:#FFF1EE}

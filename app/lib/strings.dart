@@ -60,6 +60,14 @@ const Map<String, Map<String, String>> _s = {
   'first_order_min': {'ar': 'خصم أول طلب للطلبات بقيمة', 'en': 'First-order discount on orders from'},
   'first_discount': {'ar': 'خصم أول طلب', 'en': 'First-order discount'},
   'cash_fee': {'ar': 'رسوم الدفع نقدًا', 'en': 'Cash payment fee'},
+  'online_only': {
+    'ar': 'طلبات الذبائح وخدمة الطبخ، والطلبات التي تزيد على :n وجبات لحم أو سمك، تُدفع إلكترونيًا فقط.',
+    'en': 'Banquet and cooking-service orders, and orders with more than :n lamb or fish meals, are paid online only.'
+  },
+  'online_only_no_card': {
+    'ar': 'هذا الطلب يُدفع إلكترونيًا فقط، والدفع الإلكتروني غير متاح حاليًا. يُرجى التواصل مع الفرع لإتمام الطلب.',
+    'en': 'This order can only be paid online, and online payment is not available right now. Please contact the branch to place it.'
+  },
   'use_points': {'ar': 'استخدم نقاطي', 'en': 'Use my points'},
   'points': {'ar': 'نقطة', 'en': 'points'},
   'points_worth': {'ar': 'توفّر عليك', 'en': 'Saves you'},
