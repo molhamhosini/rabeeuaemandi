@@ -22,6 +22,8 @@ class OrderingTest extends TestCase
         parent::setUp();
         // a fixed Saturday, 2 PM in Abu Dhabi: inside ordering hours (12:00 to 23:30)
         \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-11-28 14:00', 'Asia/Dubai'));
+        // these tests cover banquet rules with WhatsApp orders; the online-only rule has its own test
+        \App\Models\Setting::put('pay.online_only', false);
     }
 
     public function test_public_pages_render_in_both_languages(): void

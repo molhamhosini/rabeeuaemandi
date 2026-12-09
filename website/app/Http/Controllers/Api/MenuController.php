@@ -26,6 +26,7 @@ class MenuController extends Controller
             'payment_methods' => OrderService::paymentMethods(),
             // extra AED added to the total when paying cash (0 = none)
             'cash_fee' => OrderService::cashFee(),
+            'online_only' => OrderService::onlineOnlyRule(),
             // false while the owner has paused new orders from the admin
             'taking_orders' => ! \App\Models\Setting::ordersPaused(),
             // ordering hours in Abu Dhabi time, and how far ahead banquets can be booked

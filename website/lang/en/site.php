@@ -74,6 +74,8 @@ return [
     'unavailable_here' => 'Not at this branch',
     'van_title' => 'Delivered to your door', 'van_text' => 'Our own vans bring your order hot from Al Danah and New Shahamah, with free delivery.', 'van_alt' => 'Rabee Al Emarat delivery van',
     'card_unavailable' => 'Card payment is not available right now',
+    'online_only' => 'Banquet and cooking-service orders, and orders with more than :n lamb or fish meals, are paid online only.',
+    'online_only_no_card' => 'This order can only be paid online, and online payment is not available right now. Please contact the branch to place it.',
     'order' => [
         'title' => 'Order', 'thanks' => 'Thank you for your order!', 'paid' => 'Payment received. The kitchen is preparing your order.',
         'cancelled' => 'Payment was not completed. You can try again or send the order on WhatsApp.',

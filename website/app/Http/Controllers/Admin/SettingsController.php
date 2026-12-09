@@ -24,6 +24,7 @@ class SettingsController extends Controller
                 'card' => (bool) Setting::get('pay.card', true),
             ],
             'cash_fee' => \App\Services\OrderService::cashFee(),
+            'online_only' => \App\Services\OrderService::onlineOnlyRule(),
             'stripe' => filled(config('services.stripe.secret')),
             'stripe_keys' => self::stripeKeys(),
             'stripe_webhook_url' => route('stripe.webhook'),
@@ -44,6 +45,7 @@ class SettingsController extends Controller
             'lead.*' => 'nullable|integer|min:0|max:72',
             'pay' => 'array',
             'cash_fee' => 'nullable|numeric|min:0|max:100',
+            'online_only_meals' => 'nullable|integer|min:0|max:100',
             'stripe_key' => ['nullable', 'string', 'max:255', 'regex:/^pk_(test|live)_[A-Za-z0-9]+$/'],
             'stripe_secret' => ['nullable', 'string', 'max:255', 'regex:/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/'],
             'stripe_webhook_secret' => ['nullable', 'string', 'max:255', 'regex:/^whsec_[A-Za-z0-9]+$/'],
@@ -83,6 +85,8 @@ class SettingsController extends Controller
         foreach (Setting::HOURS as $k) Setting::put('hours.'.$k, $data[$k]);
         foreach ($pay as $m => $on) Setting::put('pay.'.$m, $on);
         Setting::put('pay.cash_fee', round((float) ($data['cash_fee'] ?? 0), 2));
+        Setting::put('pay.online_only', $request->boolean('online_only'));
+        Setting::put('pay.online_only_meals', (int) ($data['online_only_meals'] ?? 5));
         if ($request->boolean('stripe_clear')) {
             foreach (array_keys(Setting::STRIPE) as $k) Setting::putStripe($k, null);
         } else {

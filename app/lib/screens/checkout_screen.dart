@@ -134,7 +134,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final s = AppScope.of(context);
     final l = s.lang;
     _branch ??= s.branches.any((b) => b.id == s.branch) ? s.branch : (s.branches.isNotEmpty ? s.branches.first.id : null);
-    final payments = s.config.payments;
+    // the owner's rule: banquets, cooking service or many lamb/fish meals are paid by card only
+    final c = s.config;
+    final meals = s.cart.where((x) => c.onlineCounted.contains(x.item.categoryId)).fold<int>(0, (n, x) => n + x.qty);
+    final onlineOnly = c.onlineOnly && (s.cart.any((x) => c.onlineAlways.contains(x.item.categoryId)) || meals > c.onlineMaxMeals);
+    final payments = onlineOnly ? c.payments.where((m) => m == 'card').toList() : c.payments;
     if (_payment == null || !payments.contains(_payment)) _payment = payments.isNotEmpty ? payments.first : null;
     // dishes in the cart that the chosen branch does not make
     final missing = s.cart.where((c) => !c.item.availableAt(_branch)).map((c) => c.item.name.of(l)).toSet().toList();
@@ -195,6 +199,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           _whenCard(s, l),
           _savingsCard(s, l),
           _Card(title: tr('payment', l), children: [
+            if (onlineOnly)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                    payments.isEmpty ? tr('online_only_no_card', l) : tr('online_only', l).replaceAll(':n', '${c.onlineMaxMeals}'),
+                    style: TextStyle(color: payments.isEmpty ? Brand.red : Brand.brown, height: 1.5)),
+              ),
             for (final m in payments)
               _Choice(
                 selected: _payment == m,

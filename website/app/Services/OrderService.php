@@ -109,6 +109,26 @@ class OrderService
         return max(0.0, round((float) \App\Models\Setting::get('pay.cash_fee', 0), 2));
     }
 
+    /** Banquets (whole lambs) and the cooking service always need online payment when the rule is on. */
+    public const ONLINE_ALWAYS = ['banquets', 'cooking-service'];
+    /** Lamb and fish meals count together towards the online-payment limit. */
+    public const ONLINE_COUNTED = ['lamb', 'fish'];
+
+    /**
+     * The owner's rule for big orders, as the site and the app need it:
+     * on, the category ids that always need card, the counted category ids, and the meal limit.
+     */
+    public static function onlineOnlyRule(): array
+    {
+        $ids = fn ($slugs) => \App\Models\Category::whereIn('slug', $slugs)->pluck('id')->all();
+        return [
+            'on' => (bool) \App\Models\Setting::get('pay.online_only', true),
+            'always' => $ids(self::ONLINE_ALWAYS),
+            'counted' => $ids(self::ONLINE_COUNTED),
+            'max_meals' => max(0, (int) \App\Models\Setting::get('pay.online_only_meals', 5)),
+        ];
+    }
+
     /**
      * Payment methods customers can choose now, in display order.
      * cash: pay on delivery or pickup, the order goes straight to the admin board.
@@ -162,12 +182,17 @@ class OrderService
             $lines = [];
             $subtotal = 0;
             $lead = 0;
+            $bigOrder = false; // a banquet or cooking service
+            $countedMeals = 0; // lamb and fish meals
             foreach ($data['items'] as $row) {
                 $item = Item::with('options', 'addonGroups.addons', 'category')->where('is_active', true)->findOrFail($row['item_id']);
                 if (! $item->availableAt($branch->id)) {
                     throw ValidationException::withMessages(['items' => __('site.not_at_branch', ['item' => app()->getLocale() === 'en' ? $item->name_en : $item->name_ar, 'branch' => $branch->tr('name')])]);
                 }
                 $lead = max($lead, (int) $item->category?->lead_hours);
+                $slug = $item->category?->slug;
+                $bigOrder = $bigOrder || in_array($slug, self::ONLINE_ALWAYS, true);
+                if (in_array($slug, self::ONLINE_COUNTED, true)) $countedMeals += (int) $row['quantity'];
                 $option = null;
                 if ($item->options->isNotEmpty()) {
                     $option = $item->options->firstWhere('id', (int) ($row['option_id'] ?? 0));
@@ -196,6 +221,12 @@ class OrderService
                     'quantity' => $qty,
                     'line_total' => $unit * $qty,
                 ];
+            }
+
+            // the owner's rule: banquets, cooking service, or more than N lamb/fish meals are paid online only
+            $rule = self::onlineOnlyRule();
+            if ($rule['on'] && $data['payment_method'] !== 'card' && ($bigOrder || $countedMeals > $rule['max_meals'])) {
+                throw ValidationException::withMessages(['payment_method' => __('site.online_only', ['n' => $rule['max_meals']])]);
             }
 
             $scheduled = $this->schedule($data['scheduled_at'] ?? null, $lead);
