@@ -13,7 +13,7 @@ return [
     'tab_all' => 'All', 'tab_new' => 'New', 'tab_active' => 'In progress', 'tab_scheduled' => 'Bookings', 'tab_done' => 'Completed', 'tab_cancelled' => 'Cancelled',
     'search_ph' => 'Search by order number, name or phone', 'from' => 'From', 'to' => 'To', 'all_branches' => 'All branches', 'filter' => 'Search', 'clear' => 'Clear',
     'results' => ':n orders', 'total_of' => 'Total :v',
-    'next' => ['new' => 'Confirm', 'confirmed' => 'Start preparing', 'preparing_delivery' => 'Out for delivery', 'preparing_pickup' => 'Ready for pickup', 'out_for_delivery' => 'Delivered'],
+    'next' => ['new' => 'Accept and prepare', 'confirmed' => 'Start preparing', 'preparing_delivery' => 'Out for delivery', 'preparing_pickup' => 'Ready for pickup', 'out_for_delivery' => 'Delivered'],
     'cancel' => 'Cancel order', 'cancel_confirm' => 'Cancel this order?',
     'print' => 'Print for kitchen', 'call' => 'Call', 'whatsapp' => 'WhatsApp', 'map' => 'Map', 'back' => 'Back to orders',
     'placed' => 'Placed', 'when' => 'Order time', 'asap' => 'As soon as possible', 'items' => 'Items', 'payment' => 'Payment', 'status' => 'Status',

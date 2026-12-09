@@ -67,11 +67,11 @@
     try {
       await setStatus(o.update, status);
       queue = queue.filter(q => q.id !== o.id);
-      if (status === 'confirmed' && A.autoPrint) printTicket(o.url + '/ticket');
+      if ((status === 'preparing' || status === 'confirmed') && A.autoPrint) printTicket(o.url + '/ticket');
       hide(); refreshBoard(); poll();
     } catch (e) { toast(e.message); } finally { $$('.ft button', ring).forEach(b => b.disabled = false); }
   }
-  $('[data-r-accept]', ring).addEventListener('click', () => act('confirmed'));
+  $('[data-r-accept]', ring).addEventListener('click', () => act('preparing'));
   $('[data-r-reject]', ring).addEventListener('click', () => act('cancelled'));
   $('[data-r-later]', ring).addEventListener('click', () => { if (shown) later.set(shown.id, Date.now() + 2 * 60 * 1000); hide(); });
 
@@ -111,7 +111,7 @@
       b.disabled = true;
       try {
         await setStatus(b.dataset.step, b.dataset.status);
-        if (b.dataset.status === 'confirmed' && A.autoPrint && b.dataset.ticket) printTicket(b.dataset.ticket);
+        if (b.hasAttribute('data-accept') && A.autoPrint && b.dataset.ticket) printTicket(b.dataset.ticket);
         board ? (refreshBoard(), poll()) : location.reload();
       } catch (ex) { toast(ex.message); b.disabled = false; }
       return;
