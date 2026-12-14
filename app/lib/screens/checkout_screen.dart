@@ -98,6 +98,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   int? _area;
   /// 'map' or 'area': how the customer tells us where to deliver.
   String _placeBy = 'map';
+  /// Saved name/phone and address show as cards; "Change" opens the boxes.
+  bool _editContact = true;
+  bool _editAddress = true;
 
   @override
   void initState() {
@@ -112,6 +115,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _pin = c.location;
       _area = c.areaId;
       if (_pin == null && _area != null) _placeBy = 'area';
+      _editContact = _name.text.trim().isEmpty || _phone.text.trim().isEmpty;
+      _editAddress = _address.text.trim().isEmpty;
     }
     // what they chose after the splash wins: it is what the menu was filtered by
     final p = st.place;
@@ -178,20 +183,41 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               Expanded(child: _Choice(selected: _fulfillment == 'pickup', title: tr('pickup', l), subtitle: '', onTap: () => setState(() => _fulfillment = 'pickup'))),
             ]),
             const SizedBox(height: 6),
-            TextFormField(controller: _name, decoration: InputDecoration(labelText: tr('name', l)), validator: req, textInputAction: TextInputAction.next),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _phone,
-              decoration: InputDecoration(labelText: tr('phone', l), hintText: '05X XXX XXXX'),
-              keyboardType: TextInputType.phone,
-              textDirection: TextDirection.ltr,
-              validator: (v) => req(v) ?? (RegExp(r'^[0-9+\s-]{7,20}$').hasMatch(v!.trim()) ? null : tr('required', l)),
-            ),
+            if (!_editContact)
+              _SavedRow(
+                icon: Icons.person_rounded,
+                title: _name.text.trim(),
+                lines: [_phone.text.trim()],
+                ltrLines: true,
+                change: tr('change', l),
+                onChange: () => setState(() => _editContact = true),
+              )
+            else ...[
+              TextFormField(controller: _name, decoration: InputDecoration(labelText: tr('name', l)), validator: req, textInputAction: TextInputAction.next),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _phone,
+                decoration: InputDecoration(labelText: tr('phone', l), hintText: '05X XXX XXXX'),
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                validator: (v) => req(v) ?? (RegExp(r'^[0-9+\s-]{7,20}$').hasMatch(v!.trim()) ? null : tr('required', l)),
+              ),
+            ],
             if (_fulfillment == 'delivery') ...[
               const SizedBox(height: 12),
-              _placeCard(s, l),
-              const SizedBox(height: 10),
-              TextFormField(controller: _address, decoration: InputDecoration(labelText: tr('address', l)), validator: req, maxLines: 2),
+              if (!_editAddress)
+                _SavedRow(
+                  icon: Icons.location_on_rounded,
+                  title: tr('deliver_here', l),
+                  lines: [_address.text.trim()],
+                  change: tr('change', l),
+                  onChange: () => setState(() => _editAddress = true),
+                )
+              else ...[
+                _placeCard(s, l),
+                const SizedBox(height: 10),
+                TextFormField(controller: _address, decoration: InputDecoration(labelText: tr('address', l)), validator: req, maxLines: 2),
+              ],
             ],
             const SizedBox(height: 12),
             TextFormField(controller: _notes, decoration: InputDecoration(labelText: tr('notes', l)), maxLines: 2),
@@ -468,6 +494,47 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+}
+
+/// Saved details as a tidy card: an icon, a bold title, a few lines, and a "Change" button.
+class _SavedRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final List<String> lines;
+  final bool ltrLines;
+  final String change;
+  final VoidCallback onChange;
+  const _SavedRow({required this.icon, required this.title, required this.lines, required this.change, required this.onChange, this.ltrLines = false});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: Brand.line)),
+        child: Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(color: Color(0xFFF6EBD6), shape: BoxShape.circle),
+            child: Icon(icon, color: Brand.brown),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              for (final x in lines)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(x, textDirection: ltrLines ? TextDirection.ltr : null, style: const TextStyle(color: Brand.muted, height: 1.4)),
+                ),
+            ]),
+          ),
+          OutlinedButton(
+            onPressed: onChange,
+            style: OutlinedButton.styleFrom(foregroundColor: Brand.red, side: const BorderSide(color: Brand.red), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+            child: Text(change),
+          ),
+        ]),
+      );
 }
 
 class _Card extends StatelessWidget {

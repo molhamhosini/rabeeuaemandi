@@ -17,7 +17,7 @@ class ItemAddonGroup extends Model
 
     public function addons() { return $this->hasMany(ItemAddon::class)->orderBy('sort'); }
 
-    public function toApi(): array
+    public function toApi(?string $dishImage = null): array
     {
         return [
             'id' => $this->id,
@@ -27,6 +27,7 @@ class ItemAddonGroup extends Model
             'required' => $this->required,
             'addons' => $this->addons->map(fn ($a) => [
                 'id' => $a->id, 'name' => ['ar' => $a->name_ar, 'en' => $a->name_en], 'price' => (float) $a->price,
+                'image' => \App\Support\ChoiceImages::addon($a->name_ar, $dishImage, (int) $this->max_qty > 0),
             ])->values(),
         ];
     }

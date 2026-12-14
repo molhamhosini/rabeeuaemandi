@@ -17,10 +17,12 @@ class ItemOption {
   final int id;
   final L10nText name;
   final double price;
-  ItemOption(this.id, this.name, this.price);
+  /// A picture for the choice; null shows no picture.
+  final String? image;
+  ItemOption(this.id, this.name, this.price, [this.image]);
 
   factory ItemOption.fromJson(Map<String, dynamic> j) =>
-      ItemOption(j['id'] as int, L10nText.fromJson(j['name']), (j['price'] as num).toDouble());
+      ItemOption(j['id'] as int, L10nText.fromJson(j['name']), (j['price'] as num).toDouble(), j['image'] as String?);
 }
 
 /// One extra choice on a dish (a rice type, a serving style, an extra like chutney).
@@ -28,10 +30,11 @@ class Addon {
   final int id;
   final L10nText name;
   final double price; // added to the dish price
-  Addon(this.id, this.name, this.price);
+  final String? image;
+  Addon(this.id, this.name, this.price, [this.image]);
 
   factory Addon.fromJson(Map<String, dynamic> j) =>
-      Addon(j['id'] as int, L10nText.fromJson(j['name']), (j['price'] as num).toDouble());
+      Addon(j['id'] as int, L10nText.fromJson(j['name']), (j['price'] as num).toDouble(), j['image'] as String?);
 }
 
 class AddonGroup {

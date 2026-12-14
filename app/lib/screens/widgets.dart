@@ -324,7 +324,24 @@ class _DishScreenState extends State<DishScreen> {
         ]),
       );
 
-  Widget _choice({required bool on, required bool square, required String label, required double price, required bool plus, required VoidCallback onTap}) =>
+  /// A small picture beside a choice (rice type, salad, yogurt...).
+  Widget _thumb(String? url) => url == null
+      ? const SizedBox()
+      : Padding(
+          padding: const EdgeInsetsDirectional.only(end: 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 58,
+              height: 58,
+              decoration: const BoxDecoration(gradient: RadialGradient(colors: [Color(0xFFFFF6E2), Color(0xFFF6E5BF)], radius: .9)),
+              padding: const EdgeInsets.all(3),
+              child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox()),
+            ),
+          ),
+        );
+
+  Widget _choice({required bool on, required bool square, required String label, required double price, required bool plus, required VoidCallback onTap, String? image}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
@@ -337,15 +354,17 @@ class _DishScreenState extends State<DishScreen> {
             borderRadius: BorderRadius.circular(14),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              padding: EdgeInsets.symmetric(horizontal: image == null ? 14 : 10, vertical: image == null ? 11 : 8),
               child: Row(children: [
-                Icon(
-                  square ? (on ? Icons.check_box : Icons.check_box_outline_blank) : (on ? Icons.radio_button_checked : Icons.radio_button_off),
-                  color: Brand.brown,
-                ),
-                const SizedBox(width: 10),
+                _thumb(image),
                 Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
                 if (!plus) Price(price) else if (price > 0) Text('+${money(price)} ${tr('aed', widget.lang)}', style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.brown)),
+                const SizedBox(width: 10),
+                Icon(
+                  square ? (on ? Icons.check_box : Icons.check_box_outline_blank) : (on ? Icons.check_circle : Icons.radio_button_off),
+                  color: on ? Brand.red : Brand.muted,
+                  size: 26,
+                ),
               ]),
             ),
           ),
@@ -373,6 +392,7 @@ class _DishScreenState extends State<DishScreen> {
           border: Border.all(color: n > 0 ? Brand.gold : Brand.line, width: 1.5),
         ),
         child: Row(children: [
+          _thumb(a.image),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (!(g.isCounter && g.addons.length == 1)) Text(a.name.of(l), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
@@ -426,7 +446,7 @@ class _DishScreenState extends State<DishScreen> {
               if (item.options.isNotEmpty) ...[
                 _head(tr('choose_one', l), true),
                 for (final o in item.options)
-                  _choice(on: o == selected, square: false, label: o.name.of(l), price: o.price, plus: false, onTap: () => setState(() => selected = o)),
+                  _choice(on: o == selected, square: false, label: o.name.of(l), price: o.price, plus: false, image: o.image, onTap: () => setState(() => selected = o)),
               ],
               for (final g in item.addonGroups) ...[
                 _head(g.name.of(l), g.required, flagged: missing == g.id),
@@ -440,6 +460,7 @@ class _DishScreenState extends State<DishScreen> {
                       label: a.name.of(l),
                       price: a.price,
                       plus: true,
+                      image: a.image,
                       onTap: () => toggle(g, a),
                     ),
               ],
