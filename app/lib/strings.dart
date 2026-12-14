@@ -166,6 +166,7 @@ const Map<String, Map<String, String>> _s = {
   'set_on_map': {'ar': 'حدّد موقعك على الخريطة', 'en': 'Set your location on the map'},
   'location_set': {'ar': 'تم تحديد الموقع على الخريطة', 'en': 'Location set on the map'},
   'change': {'ar': 'تغيير', 'en': 'Change'},
+  'deliver_here': {'ar': 'سنوصل طلبك إلى', 'en': 'We will deliver to'},
   'outside_uae': {'ar': 'يجب أن يكون الموقع داخل دولة الإمارات', 'en': 'The location must be inside the UAE'},
   'loc_off': {'ar': 'خدمة الموقع متوقفة في هاتفك', 'en': 'Location services are off on this phone'},
   'loc_denied': {'ar': 'لا يوجد إذن للوصول إلى الموقع', 'en': 'Location permission was not given'},

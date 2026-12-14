@@ -63,8 +63,9 @@ class Item extends Model
             'featured' => $this->is_featured,
             'options' => $this->options->map(fn ($o) => [
                 'id' => $o->id, 'name' => ['ar' => $o->name_ar, 'en' => $o->name_en], 'price' => (float) $o->price,
+                'image' => $this->imageUrl(),
             ])->values(),
-            'addon_groups' => $this->addonGroups->map->toApi()->values(),
+            'addon_groups' => $this->addonGroups->map(fn ($g) => $g->toApi($this->imageUrl()))->values(),
             'lead_hours' => (int) $this->category?->lead_hours,
             // only these branches make it; empty = every branch
             'branch_ids' => $this->branchList(),

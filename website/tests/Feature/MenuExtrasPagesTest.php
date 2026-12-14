@@ -102,4 +102,16 @@ class MenuExtrasPagesTest extends TestCase
         // a page left at the default text keeps following the default
         $this->assertSame('', Setting::get('page.terms.body.ar'));
     }
+
+    public function test_menu_api_gives_pictures_for_choices(): void
+    {
+        $items = collect($this->getJson('/api/v1/menu')->assertOk()->json())->flatMap(fn ($c) => $c['items']);
+        $addons = $items->flatMap(fn ($i) => collect($i['addon_groups'])->flatMap(fn ($g) => $g['addons']));
+        $this->assertStringEndsWith('images/menu/rice-bukhari.webp', $addons->firstWhere('name.ar', 'بخاري')['image']);
+        $this->assertStringEndsWith('images/menu/yogurt.webp', $addons->firstWhere('name.ar', 'روب إضافي')['image']);
+        $this->assertNull($addons->firstWhere('name.ar', 'شتني إضافي')['image']);
+        // a size or type choice shows the dish photo
+        $banquet = $items->first(fn ($i) => count($i['options']) > 0);
+        $this->assertSame($banquet['image'], $banquet['options'][0]['image']);
+    }
 }
