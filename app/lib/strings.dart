@@ -93,6 +93,7 @@ const Map<String, Map<String, String>> _s = {
   'goes_well': {'ar': 'أضف إلى طلبك', 'en': 'Add to your order'},
   'policies': {'ar': 'الشروط والسياسات', 'en': 'Terms and policies'},
   'terms': {'ar': 'الشروط والأحكام', 'en': 'Terms and conditions'},
+  'privacy_policy': {'ar': 'سياسة الخصوصية', 'en': 'Privacy policy'},
   'refund_policy': {'ar': 'سياسة الإلغاء والاسترجاع', 'en': 'Cancellation and refund policy'},
   'payment_policy': {'ar': 'سياسة الدفع', 'en': 'Payment policy'},
   'points_soon': {'ar': 'برنامج النقاط غير مفعّل حاليًا، وستظهر نقاطك هنا عند تفعيله.', 'en': 'The points programme is not running yet; your points will show here when it starts.'},

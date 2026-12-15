@@ -78,7 +78,7 @@ return [
     'online_only' => 'Banquet and cooking-service orders, and orders with more than :n lamb or fish meals, are paid online only.',
     'online_only_no_card' => 'This order can only be paid online, and online payment is not available right now. Please contact the branch to place it.',
     'order' => [
-        'title' => 'Order', 'thanks' => 'Thank you for your order!', 'paid' => 'Payment received. The kitchen is preparing your order.',
+        'title' => 'Order', 'thanks' => 'Thank you for your order!', 'paid' => 'Payment received. The kitchen is preparing your order.', 'paid_checking' => 'We are confirming your payment; your order reaches the restaurant as soon as it is confirmed. Refresh in a moment.',
         'cancelled' => 'Payment was not completed. You can try again or send the order on WhatsApp.',
         'cash_hint' => 'The restaurant has your order and is on it. We will call you if needed.',
         'whatsapp_hint' => 'If WhatsApp did not open, tap the button to send your order.',

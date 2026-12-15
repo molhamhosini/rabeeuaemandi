@@ -139,4 +139,5 @@ return [
         'last_owner' => 'At least one owner account must remain',
         'owner_only' => 'This page is for the owner only',
     ],
+    'locked' => 'Too many wrong attempts for this account. Try again in :m minutes.',
 ];

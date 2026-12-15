@@ -156,4 +156,15 @@ class BranchAccountTest extends TestCase
         ]);
         $this->assertSame([], $staff->fresh()->permissions);
     }
+
+    public function test_an_account_locks_after_five_wrong_passwords(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $u = $this->staff($this->danah);
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/admin/login', ['email' => $u->email, 'password' => 'wrong'.$i]);
+        }
+        $this->post('/admin/login', ['email' => $u->email, 'password' => 'secret123'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
 }

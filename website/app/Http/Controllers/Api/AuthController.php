@@ -29,7 +29,9 @@ class AuthController extends Controller
         if (RateLimiter::tooManyAttempts($gap, 1)) {
             throw ValidationException::withMessages(['phone' => __('site.auth.wait', ['seconds' => RateLimiter::availableIn($gap)])]);
         }
-        if (RateLimiter::tooManyAttempts($hour, (int) config('otp.max_per_hour'))) {
+        // one device can't send codes to many numbers (each SMS costs money)
+        $ip = 'otp-ip:'.$request->ip();
+        if (RateLimiter::tooManyAttempts($hour, (int) config('otp.max_per_hour')) || RateLimiter::tooManyAttempts($ip, 20)) {
             throw ValidationException::withMessages(['phone' => __('site.auth.too_many')]);
         }
 
@@ -40,6 +42,7 @@ class AuthController extends Controller
         }
         RateLimiter::hit($gap, (int) config('otp.resend_seconds'));
         RateLimiter::hit($hour, 3600);
+        RateLimiter::hit($ip, 86400);
 
         return response()->json(['sent' => true, 'phone' => '+'.$phone, 'resend_in' => (int) config('otp.resend_seconds')]);
     }

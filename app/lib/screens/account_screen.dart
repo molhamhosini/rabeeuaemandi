@@ -283,6 +283,8 @@ class _AccountScreenState extends State<AccountScreen> {
         tile('refund', Icons.assignment_return_outlined, 'refund_policy'),
         const Divider(color: Brand.line, height: 1),
         tile('payment', Icons.payments_outlined, 'payment_policy'),
+        const Divider(color: Brand.line, height: 1),
+        tile('privacy', Icons.privacy_tip_outlined, 'privacy_policy'),
       ]),
     );
   }

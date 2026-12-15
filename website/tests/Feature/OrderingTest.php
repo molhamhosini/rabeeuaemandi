@@ -173,16 +173,56 @@ class OrderingTest extends TestCase
         $this->assertSame('https://checkout.stripe.com/c/pay/cs_test_123', $res['redirect']);
         Http::assertSent(fn ($r) => $r['line_items[0][price_data][unit_amount]'] == 3000 && $r['line_items[0][price_data][currency]'] === 'aed' && $r['line_items[0][quantity]'] == 3);
 
-        $payload = json_encode(['type' => 'checkout.session.completed', 'data' => ['object' => ['id' => 'cs_test_123', 'payment_status' => 'paid']]]);
-        $t = time();
-        $sig = 't='.$t.',v1='.hash_hmac('sha256', $t.'.'.$payload, 'whsec_x');
-
-        $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => 'bad', 'CONTENT_TYPE' => 'application/json'], $payload)->assertStatus(400);
-        $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => $sig, 'CONTENT_TYPE' => 'application/json'], $payload)->assertOk();
-
         $order = Order::where('code', $res['order'])->first();
+        $this->assertSame(14, strlen($order->code));
+        $send = function (string $type, array $session) {
+            $payload = json_encode(['type' => $type, 'data' => ['object' => $session + ['id' => 'cs_test_123']]]);
+            $t = time();
+            $sig = 't='.$t.',v1='.hash_hmac('sha256', $t.'.'.$payload, 'whsec_x');
+            return $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => $sig, 'CONTENT_TYPE' => 'application/json'], $payload);
+        };
+        $paid = ['payment_status' => 'paid', 'amount_total' => 9000, 'currency' => 'aed', 'metadata' => ['order_code' => $order->code]];
+
+        // an unpaid card order is not on the kitchen board yet
+        $admin = User::where('is_admin', true)->first();
+        $this->actingAs($admin)->getJson('/admin/poll')->assertJsonPath('new', 0);
+
+        $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => 'bad', 'CONTENT_TYPE' => 'application/json'], '{}')->assertStatus(400);
+        // a payment for a different amount is not accepted
+        $send('checkout.session.completed', ['amount_total' => 100] + $paid)->assertOk();
+        $this->assertSame('pending', $order->fresh()->payment_status);
+        // the real payment
+        $send('checkout.session.completed', $paid)->assertOk();
+        $order->refresh();
         $this->assertSame('paid', $order->payment_status);
         $this->assertSame('confirmed', $order->status);
+        // a late "expired" event does not undo a paid order
+        $send('checkout.session.expired', [])->assertOk();
+        $this->assertSame('paid', $order->fresh()->payment_status);
+    }
+
+    public function test_an_expired_card_checkout_cancels_the_order(): void
+    {
+        config(['services.stripe.secret' => 'sk_test_x', 'services.stripe.webhook_secret' => 'whsec_x']);
+        Http::fake(['api.stripe.com/*' => Http::response(['id' => 'cs_test_9', 'url' => 'https://checkout.stripe.com/x'])]);
+        $res = $this->postJson('/checkout', [
+            'branch_id' => Branch::first()->id, 'customer_name' => 'T', 'customer_phone' => '0501234567',
+            'fulfillment' => 'pickup', 'payment_method' => 'card',
+            'items' => [['item_id' => Item::where('name_en', 'Mandi Chicken')->value('id'), 'quantity' => 1]],
+        ])->assertOk()->json();
+        $payload = json_encode(['type' => 'checkout.session.expired', 'data' => ['object' => ['id' => 'cs_test_9']]]);
+        $t = time();
+        $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => 't='.$t.',v1='.hash_hmac('sha256', $t.'.'.$payload, 'whsec_x'), 'CONTENT_TYPE' => 'application/json'], $payload)->assertOk();
+        $order = Order::where('code', $res['order'])->first();
+        $this->assertSame('cancelled', $order->status);
+        $this->assertSame('failed', $order->payment_status);
+        // the "paid" link alone does not claim the order is paid
+        $this->get('/order/'.$order->code.'?paid=1')->assertOk()->assertDontSee(__('site.order.paid'));
+    }
+
+    public function test_security_headers(): void
+    {
+        $this->get('/')->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
     public function test_card_payment_is_refused_when_stripe_is_not_configured(): void

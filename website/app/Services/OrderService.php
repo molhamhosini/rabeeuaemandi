@@ -246,7 +246,8 @@ class OrderService
             [$pointsUsed, $pointsValue] = LoyaltyService::redeem($customer, (int) ($data['use_points'] ?? 0), $subtotal - $discount);
 
             $order = Order::create([
-                'code' => strtoupper(Str::random(3)).now()->format('dHis'),
+                // the order link carries this code, so it must not be guessable (it opens the customer's name and address)
+                'code' => self::newCode(),
                 'branch_id' => $branch->id,
                 'customer_id' => $data['customer_id'] ?? null,
                 'customer_name' => $data['customer_name'],
@@ -417,6 +418,16 @@ class OrderService
         $order->update(['stripe_session_id' => $res['id']]);
 
         return $res['url'];
+    }
+
+    /** 14 random letters and digits (about 10^21 possibilities), unique. */
+    public static function newCode(): string
+    {
+        do {
+            $code = '';
+            for ($i = 0; $i < 14; $i++) $code .= 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[random_int(0, 31)];
+        } while (Order::where('code', $code)->exists());
+        return $code;
     }
 
     /** Verify a Stripe webhook signature (Stripe-Signature: t=...,v1=...). */

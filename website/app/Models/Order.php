@@ -79,4 +79,10 @@ class Order extends Model
         $user ??= auth()->user();
         return $q->when($user?->branch_id, fn ($q, $b) => $q->where('branch_id', $b));
     }
+
+    /** Orders the kitchen should see: a card order only once Stripe has confirmed the payment. */
+    public function scopeReady($q)
+    {
+        return $q->where(fn ($w) => $w->where('payment_method', '!=', 'card')->orWhere('payment_status', 'paid'));
+    }
 }

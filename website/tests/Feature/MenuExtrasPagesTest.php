@@ -91,7 +91,9 @@ class MenuExtrasPagesTest extends TestCase
         $this->get('/refund-policy')->assertOk();
         $this->get('/payment-policy')->assertOk()->assertSee('Stripe');
         $pages = $this->getJson('/api/v1/pages', ['X-Locale' => 'en'])->assertOk()->json();
-        $this->assertSame(['terms', 'refund', 'payment'], array_column($pages, 'slug'));
+        $this->assertSame(['terms', 'refund', 'payment', 'privacy', 'delete'], array_column($pages, 'slug'));
+        $this->get('/privacy-policy')->assertOk()->assertSee('سياسة الخصوصية');
+        $this->get('/delete-account')->assertOk()->assertSee('info@rabeeuaemandi.com');
         $this->assertSame('Payment policy', $pages[2]['title']);
 
         $admin = User::where('is_admin', true)->first();

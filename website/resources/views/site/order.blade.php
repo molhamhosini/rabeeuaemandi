@@ -12,8 +12,10 @@
       <span class="pill">{{ __('site.order.status') }}: {{ __('site.order.statuses.'.$order->status) }}</span>
       <span class="pill">{{ __('site.order.payment') }}: {{ __('site.order.payments.'.$order->payment_status) }}</span>
     </p>
-    @if(request('paid') || $order->payment_status === 'paid')
+    @if($order->payment_status === 'paid')
       <p>{{ __('site.order.paid') }}</p>
+    @elseif(request('paid') && $order->payment_method === 'card')
+      <p>{{ __('site.order.paid_checking') }}</p>
     @elseif(request('cancelled'))
       <p style="color:var(--red)">{{ __('site.order.cancelled') }}</p>
       <a class="btn btn-wa" href="{{ $whatsapp }}" target="_blank" rel="noopener">{{ __('site.checkout.submit_whatsapp') }}</a>

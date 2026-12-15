@@ -4,13 +4,13 @@ namespace App\Support;
 
 use App\Models\Setting;
 
-/** Policy pages (terms, refunds, payment) for the site and the app. The owner edits them in Admin > Pages. */
+/** Policy pages (terms, refunds, payment, privacy, account deletion) for the site and the app. The owner edits them in Admin > Pages. */
 final class Pages
 {
-    public const SLUGS = ['terms', 'refund', 'payment'];
+    public const SLUGS = ['terms', 'refund', 'payment', 'privacy', 'delete'];
 
     /** Site address of each page. */
-    public const PATHS = ['terms' => 'terms', 'refund' => 'refund-policy', 'payment' => 'payment-policy'];
+    public const PATHS = ['terms' => 'terms', 'refund' => 'refund-policy', 'payment' => 'payment-policy', 'privacy' => 'privacy-policy', 'delete' => 'delete-account'];
 
     /** ['title' => ..., 'body' => ...] in the given language: the owner's text, or the default one. */
     public static function get(string $slug, ?string $locale = null): array
