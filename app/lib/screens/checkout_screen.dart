@@ -66,13 +66,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (c == null || (!lo.pointsOn && !lo.firstOn)) return const SizedBox.shrink();
     final sum = _sums(s);
     final (canPts, canValue) = lo.redeem(c.points, s.subtotal - sum.discount);
-    Widget row(String a, String b, {bool bold = false, Color? color}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(children: [
-            Expanded(child: Text(a, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500))),
-            Text(b, style: TextStyle(fontWeight: FontWeight.w800, color: color)),
-          ]),
-        );
     return _Card(title: tr('savings', l), children: [
       if (lo.firstOn && c.firstOrder)
         Container(
@@ -97,14 +90,53 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               : '${tr('points_min', l)} ${lo.minRedeem} ${tr('points', l)}'),
         ),
       ],
+    ]);
+  }
+
+  /// The whole order before paying: each dish with its choices and note, then the sums.
+  Widget _summaryCard(AppState s, String l) {
+    final lo = s.config.loyalty;
+    final sum = _sums(s);
+    final aed = tr('aed', l);
+    Widget row(String a, String b, {bool bold = false, Color? color}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            Expanded(child: Text(a, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500, fontSize: bold ? 16 : null))),
+            Text(b, style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: bold ? 16 : null)),
+          ]),
+        );
+    return _Card(title: tr('order_summary', l), children: [
+      for (final x in s.cart)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: const Color(0xFFF4ECDD), borderRadius: BorderRadius.circular(8)),
+              child: Text('${x.qty}×', style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.brown)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(x.option != null ? '${x.item.name.of(l)} - ${x.option!.name.of(l)}' : x.item.name.of(l), style: const TextStyle(fontWeight: FontWeight.w700)),
+                if (x.addonsLabel(l).isNotEmpty) Text(x.addonsLabel(l), style: const TextStyle(color: Brand.gold2, fontSize: 13)),
+                if (x.note.isNotEmpty) Text('${tr('note', l)}: ${x.note}', style: const TextStyle(color: Colors.black54, fontSize: 13)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Text('${money(x.total)} $aed', style: const TextStyle(fontWeight: FontWeight.w700)),
+          ]),
+        ),
       const Divider(),
-      row(tr('subtotal', l), '${money(s.subtotal)} ${tr('aed', l)}'),
-      if (sum.discount > 0) row(tr('first_discount', l), '- ${money(sum.discount)} ${tr('aed', l)}', color: Brand.red),
-      if (sum.pointsValue > 0) row('${tr('points_used', l)} (${sum.points})', '- ${money(sum.pointsValue)} ${tr('aed', l)}', color: Brand.red),
-      if (sum.delivery > 0) row(tr('delivery_fee', l), '+ ${money(sum.delivery)} ${tr('aed', l)}'),
-      if (sum.cashFee > 0) row(tr('cash_fee', l), '+ ${money(sum.cashFee)} ${tr('aed', l)}'),
-      row(tr('total', l), '${money(sum.total)} ${tr('aed', l)}', bold: true),
-      if (lo.pointsOn && lo.earnFor(sum.total) > 0)
+      row(tr('subtotal', l), '${money(s.subtotal)} $aed'),
+      if (sum.discount > 0) row(tr('first_discount', l), '- ${money(sum.discount)} $aed', color: Brand.red),
+      if (sum.pointsValue > 0) row('${tr('points_used', l)} (${sum.points})', '- ${money(sum.pointsValue)} $aed', color: Brand.red),
+      if (_fulfillment == 'delivery')
+        row(tr('delivery_fee', l), sum.delivery > 0 ? '+ ${money(sum.delivery)} $aed' : tr('free', l), color: sum.delivery > 0 ? null : const Color(0xFF2E7D32)),
+      if (sum.cashFee > 0) row(tr('cash_fee', l), '+ ${money(sum.cashFee)} $aed'),
+      const Divider(),
+      row(tr('total', l), '${money(sum.total)} $aed', bold: true),
+      if (s.customer != null && lo.pointsOn && lo.earnFor(sum.total) > 0)
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text('${tr('points_earn', l)} ${lo.earnFor(sum.total)} ${tr('points', l)}', style: const TextStyle(color: Brand.gold2, fontWeight: FontWeight.w700)),
@@ -284,6 +316,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 onTap: () => setState(() => _payment = m),
               ),
           ]),
+          _summaryCard(s, l),
           if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_error!, style: const TextStyle(color: Brand.red))),
         ]),
       ),

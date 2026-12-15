@@ -58,7 +58,7 @@ class CartScreen extends StatelessWidget {
                 decoration: const BoxDecoration(color: Brand.card, border: Border(top: BorderSide(color: Brand.line))),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   _SumRow(tr('subtotal', l), '${money(s.subtotal)} ${tr('aed', l)}'),
-                  _SumRow(tr('delivery', l), tr('free', l)),
+                  _SumRow(tr('delivery', l), s.anyDeliveryFee ? tr('delivery_at_checkout', l) : tr('free', l)),
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
