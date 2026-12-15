@@ -45,7 +45,7 @@ class DashboardController extends Controller
                 'avg' => $today->count() ? (float) $today->avg('total') : 0,
                 'y_count' => $yesterday->count(),
                 'y_sales' => (float) $yesterday->sum('total'),
-                'new' => Order::visible()->where('status', 'new')->count(),
+                'new' => Order::visible()->ready()->where('status', 'new')->count(),
                 'active' => Order::visible()->whereIn('status', ['confirmed', 'preparing', 'out_for_delivery'])->count(),
             ],
             'chart' => $chart,
@@ -58,7 +58,7 @@ class DashboardController extends Controller
             'upcoming' => Order::visible()->with('branch')->whereNotNull('scheduled_at')
                 ->where('scheduled_at', '>=', now()->subHour())->where('scheduled_at', '<=', now()->addDays(7))
                 ->whereNotIn('status', ['cancelled', 'completed'])->orderBy('scheduled_at')->limit(8)->get(),
-            'fresh' => Order::visible()->with('branch')->where('status', 'new')->latest('id')->limit(6)->get(),
+            'fresh' => Order::visible()->ready()->with('branch')->where('status', 'new')->latest('id')->limit(6)->get(),
         ]);
     }
 
@@ -66,10 +66,10 @@ class DashboardController extends Controller
     public function poll()
     {
         $en = app()->getLocale() === 'en';
-        $new = Order::visible()->with('items', 'branch')->where('status', 'new')->oldest('id')->limit(5)->get();
+        $new = Order::visible()->ready()->with('items', 'branch')->where('status', 'new')->oldest('id')->limit(5)->get();
         return response()->json([
-            'new' => Order::visible()->where('status', 'new')->count(),
-            'latest' => (int) Order::visible()->max('id'),
+            'new' => Order::visible()->ready()->where('status', 'new')->count(),
+            'latest' => (int) Order::visible()->ready()->max('id'),
             'paused' => \App\Models\Setting::ordersPaused() || \App\Models\Setting::branchPaused(auth()->user()->branch_id),
             // the new-order window shows these with accept / reject
             'orders' => $new->map(fn (Order $o) => [

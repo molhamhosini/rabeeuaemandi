@@ -13,7 +13,7 @@ Route::prefix('v1')->group(function () {
     // terms, refund policy and payment policy in the X-Locale language
     Route::get('pages', [MenuController::class, 'pages']);
     Route::post('orders', [OrderController::class, 'store'])->middleware(['throttle:10,1', 'customer:optional']);
-    Route::get('orders/{order}', [OrderController::class, 'show']);
+    Route::get('orders/{order}', [OrderController::class, 'show'])->middleware('throttle:60,1');
 
     // customer accounts: sign in with a mobile number and a one-time code
     Route::post('auth/otp', [AuthController::class, 'requestCode'])->middleware('throttle:10,1');

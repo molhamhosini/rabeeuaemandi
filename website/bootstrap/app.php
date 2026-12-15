@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->web(append: [\App\Http\Middleware\SetLocale::class]);
         $middleware->api(append: [\App\Http\Middleware\SetLocale::class]);
         $middleware->alias(['admin' => \App\Http\Middleware\AdminOnly::class, 'owner' => \App\Http\Middleware\OwnerOnly::class, 'customer' => \App\Http\Middleware\CustomerAuth::class]);

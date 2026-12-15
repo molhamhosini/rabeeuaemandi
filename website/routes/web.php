@@ -13,7 +13,7 @@ foreach (\App\Support\Pages::PATHS as $slug => $path) {
     Route::get('/'.$path, [SiteController::class, 'page'])->defaults('slug', $slug)->name('page.'.$slug);
 }
 Route::post('/checkout', [SiteController::class, 'placeOrder'])->middleware('throttle:10,1')->name('checkout.store');
-Route::get('/order/{order}', [SiteController::class, 'order'])->name('order.show');
+Route::get('/order/{order}', [SiteController::class, 'order'])->middleware('throttle:60,1')->name('order.show');
 Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 
 Route::prefix('admin')->name('admin.')->group(function () {

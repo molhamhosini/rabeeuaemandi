@@ -68,8 +68,8 @@ class OrderController extends Controller
     {
         $todayStart = now(OrderService::TZ)->startOfDay()->utc();
         $cols = [
-            'new' => Order::visible()->with('items', 'branch')->where('status', 'new')->oldest('id')->get(),
-            'preparing' => Order::visible()->with('items', 'branch')->whereIn('status', ['confirmed', 'preparing'])
+            'new' => Order::visible()->ready()->with('items', 'branch')->where('status', 'new')->oldest('id')->get(),
+            'preparing' => Order::visible()->ready()->with('items', 'branch')->whereIn('status', ['confirmed', 'preparing'])
                 ->orderByRaw('scheduled_at IS NULL DESC')->orderBy('scheduled_at')->oldest('id')->get(),
             'out' => Order::visible()->with('items', 'branch')->where('status', 'out_for_delivery')->oldest('id')->get(),
             'done' => Order::visible()->with('items', 'branch')->where('status', 'completed')->where('updated_at', '>=', $todayStart)->latest('updated_at')->limit(12)->get(),
