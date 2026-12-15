@@ -46,6 +46,8 @@ class SiteController extends Controller
             'branches' => Branch::active()->get(),
             'cardEnabled' => OrderService::cardEnabled(),
             'methods' => OrderService::paymentMethods(),
+            'delivery' => \App\Services\DeliveryService::forSite(),
+            'anyFee' => \App\Services\DeliveryService::anyFee(),
         ]);
     }
 

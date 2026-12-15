@@ -17,7 +17,7 @@
     if (ex) ex.qty++;
     else cart.push({key, item_id: item.id, option_id: option ? option.id : null, addon_ids: ids, name: item.name,
       option: option ? option.name : null, details: describe(addons),
-      price: (option ? option.price : item.price) + addons.reduce((t, a) => t + a.price, 0), image: item.image, lead: item.lead || 0, cat: item.cat || null, branches: item.branches || [], qty: 1});
+      price: (option ? option.price : item.price) + addons.reduce((t, a) => t + a.price, 0), image: item.image, lead: item.lead || 0, cat: item.cat || null, free: !!item.free, branches: item.branches || [], qty: 1});
     save(); toast(S.t.added);
   }
 
@@ -46,6 +46,35 @@
   document.addEventListener('click', e => { const x = e.target.closest('[data-branch-btn]'); if (x) setBranch(Number(x.dataset.branchBtn) === branch ? null : x.dataset.branchBtn); });
   setBranch(branch);
 
+  // checkout: delivery fee of the chosen area (far areas cost more), else the branch fee.
+  // Free when a dish in the cart is marked free delivery, or the cart has enough meals.
+  function deliveryFee() {
+    const row = $('[data-delivery]');
+    if (!row) return {};
+    const D = JSON.parse(row.dataset.delivery);
+    const ful = $('input[name=fulfillment]:checked'), cb = $('input[name=branch_id]:checked'), ar = $('select[name=area_id]');
+    const b = D.branches.find(x => cb && x.id === Number(cb.value)) || {fee: 0, areas: []};
+    const a = ar && b.areas.find(x => x.id === Number(ar.value));
+    const meals = cart.filter(l => !D.sides.includes(Number(l.cat))).reduce((n, l) => n + l.qty, 0);
+    const why = cart.some(l => l.free) ? 'dish' : (D.free_meals > 0 && meals >= D.free_meals ? 'meals' : null);
+    const base = a ? a.fee : b.fee;
+    const dl = ful && ful.value === 'delivery';
+    const r = {fee: !dl || why ? 0 : base, why, base, meals};
+    const val = $('[data-delivery-val]');
+    if (val) {
+      val.textContent = r.fee > 0 ? `${money(r.fee)} ${S.aed}` : row.dataset.free;
+      row.hidden = !dl;
+    }
+    const hint = $('[data-free-hint]');
+    if (hint) {
+      const left = D.free_meals - meals;
+      const show = dl && !why && base > 0 && D.free_meals > 0 && left > 0 && cart.length > 0;
+      hint.hidden = !show;
+      if (show) hint.textContent = row.dataset.hint.replace(':n', left);
+    }
+    return r;
+  }
+
   function render() {
     $$('[data-cart-count]').forEach(e => e.textContent = count());
     $$('[data-cart-total]').forEach(e => e.textContent = money(total()));
@@ -53,7 +82,8 @@
     const feeRow = $('[data-cash-fee]'), pmc = $('input[name=payment_method]:checked');
     const fee = feeRow && pmc && pmc.value === 'cash' ? Number(feeRow.dataset.cashFee) || 0 : 0;
     if (feeRow) feeRow.hidden = fee <= 0;
-    $$('[data-grand-total]').forEach(e => e.textContent = money(total() + fee));
+    const del = deliveryFee();
+    $$('[data-grand-total]').forEach(e => e.textContent = money(total() + fee + (del.fee || 0)));
     $$('.cartbar').forEach(e => e.classList.toggle('show', count() > 0 && !document.querySelector('[data-checkout]')));
     $$('[data-cart-foot]').forEach(e => e.hidden = !cart.length);
     $$('[data-cart-lines]').forEach(box => {
@@ -200,7 +230,29 @@
     // start on the branch picked on the menu, and remember a new choice
     const pre = branch && $(`input[name=branch_id][value="${branch}"]`, form);
     if (pre) pre.checked = true;
-    form.addEventListener('change', e => { if (e.target.name === 'branch_id') setBranch(e.target.value); });
+    // delivery area: the list follows the chosen branch, and each far area shows its fee
+    const areaSel = $('select[name=area_id]', form);
+    const areaField = areaSel && areaSel.closest('.field');
+    let areaCount = 0;
+    const showArea = () => { if (areaField) areaField.hidden = !areaCount || $('input[name=fulfillment]:checked', form).value !== 'delivery'; };
+    const fillAreas = () => {
+      if (!areaSel) return;
+      const D = JSON.parse($('[data-delivery]').dataset.delivery), cb = $('input[name=branch_id]:checked', form);
+      const b = D.branches.find(x => cb && x.id === Number(cb.value)) || {areas: [], fee: 0};
+      const keep = areaSel.value;
+      areaSel.innerHTML = `<option value="">${esc(areaSel.dataset.ph)}</option>` + b.areas.map(a => `<option value="${a.id}">${esc(a.name)}${a.fee > 0 ? ` (+${money(a.fee)} ${esc(S.aed)})` : ''}</option>`).join('');
+      let saved = null;
+      try { saved = localStorage.getItem('area'); } catch (e) {}
+      if (b.areas.some(a => String(a.id) === keep)) areaSel.value = keep;
+      else if (saved && b.areas.some(a => String(a.id) === saved)) areaSel.value = saved;
+      areaCount = b.areas.length;
+      showArea();
+    };
+    fillAreas();
+    form.addEventListener('change', e => {
+      if (e.target.name === 'branch_id') { setBranch(e.target.value); fillAreas(); }
+      if (e.target.name === 'area_id') { try { localStorage.setItem('area', e.target.value); } catch (x) {} }
+    });
     // when: as soon as possible, or a set time from the choices. Ordinary dishes are for today;
     // banquets and the cooking service need hours of notice and can be booked on a later day.
     const H = S.hours, whenAt = $('[data-when-at]', form), note = $('[data-lead-note]', form);
@@ -256,13 +308,15 @@
     syncWhen();
     daySel.addEventListener('change', e => { e.stopPropagation(); fillTimes(); });
     timeSel.addEventListener('change', e => { e.stopPropagation(); at.value = timeSel.value; });
-    form.addEventListener('change', () => { addr.hidden = $('input[name=fulfillment]:checked', form).value !== 'delivery'; syncWhen(); render(); });
+    form.addEventListener('change', () => { addr.hidden = $('input[name=fulfillment]:checked', form).value !== 'delivery'; showArea(); syncWhen(); render(); });
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const err = $('[data-err]', form), btn = $('[data-submit]', form);
       err.hidden = true;
       const body = Object.fromEntries(new FormData(form).entries());
       if (body.when !== 'later') delete body.scheduled_at;
+      if (body.fulfillment !== 'delivery' || !body.area_id) delete body.area_id;
+      if (body.fulfillment === 'delivery' && areaCount && !body.area_id) { err.textContent = areaSel.dataset.req; err.hidden = false; areaSel.focus(); return; }
       delete body.when;
       body.items = cart.map(l => ({item_id: l.item_id, option_id: l.option_id, addon_ids: l.addon_ids || [], quantity: l.qty}));
       const label = btn.textContent; btn.disabled = true; btn.textContent = S.t.sending;

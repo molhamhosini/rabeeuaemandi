@@ -27,6 +27,7 @@ class MenuController extends Controller
             // extra AED added to the total when paying cash (0 = none)
             'cash_fee' => OrderService::cashFee(),
             'online_only' => OrderService::onlineOnlyRule(),
+            'delivery' => \App\Services\DeliveryService::rules(),
             // false while the owner has paused new orders from the admin
             'taking_orders' => ! \App\Models\Setting::ordersPaused(),
             // ordering hours in Abu Dhabi time, and how far ahead banquets can be booked
@@ -55,7 +56,8 @@ class MenuController extends Controller
             'delivery_fee' => (float) $b->delivery_fee,
             'location' => $b->lat !== null ? ['lat' => (float) $b->lat, 'lng' => (float) $b->lng] : null,
             // the areas this branch delivers to
-            'areas' => $b->areas->map(fn ($a) => ['id' => $a->id, 'name' => ['ar' => $a->name_ar, 'en' => $a->name_en]])->values(),
+            'areas' => $b->areas->map(fn ($a) => ['id' => $a->id, 'name' => ['ar' => $a->name_ar, 'en' => $a->name_en],
+                'delivery_fee' => \App\Services\DeliveryService::areaFee($b, $a)])->values(),
         ]);
     }
 

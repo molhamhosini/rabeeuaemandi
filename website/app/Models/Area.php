@@ -12,7 +12,7 @@ class Area extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'delivery_fee' => 'decimal:2'];
 
     public function branch() { return $this->belongsTo(Branch::class); }
 

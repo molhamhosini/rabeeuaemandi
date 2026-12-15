@@ -11,7 +11,7 @@ class Item extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['is_active' => 'boolean', 'is_featured' => 'boolean', 'price' => 'decimal:2', 'branch_ids' => 'array'];
+    protected $casts = ['is_active' => 'boolean', 'is_featured' => 'boolean', 'free_delivery' => 'boolean', 'price' => 'decimal:2', 'branch_ids' => 'array'];
 
     public function category() { return $this->belongsTo(Category::class); }
 
@@ -61,6 +61,7 @@ class Item extends Model
             'price' => $this->price !== null ? (float) $this->price : null,
             'image' => $this->imageUrl(),
             'featured' => $this->is_featured,
+            'free_delivery' => (bool) $this->free_delivery,
             'options' => $this->options->map(fn ($o) => [
                 'id' => $o->id, 'name' => ['ar' => $o->name_ar, 'en' => $o->name_en], 'price' => (float) $o->price,
                 'image' => $this->imageUrl(),

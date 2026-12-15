@@ -40,6 +40,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
         Route::match(['post', 'put'], 'settings/stripe-test', [Admin\SettingsController::class, 'stripeTest'])->name('settings.stripe-test');
         Route::get('branches', [Admin\BranchController::class, 'index'])->name('branches');
+        Route::get('areas', [Admin\AreaController::class, 'index'])->name('areas');
+        Route::put('areas', [Admin\AreaController::class, 'update'])->name('areas.update');
+        Route::put('areas/rules', [Admin\AreaController::class, 'rules'])->name('areas.rules');
         Route::get('pages', [Admin\PagesController::class, 'index'])->name('pages');
         Route::put('pages', [Admin\PagesController::class, 'update'])->name('pages.update');
         Route::put('branches/{branch}', [Admin\BranchController::class, 'update'])->name('branches.update');

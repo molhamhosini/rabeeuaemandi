@@ -76,6 +76,8 @@ class MenuItem {
   final int leadHours;
   /// Branches that make this dish; empty = every branch.
   final List<int> branchIds;
+  /// The owner marked this dish "free delivery": an order with it delivers free.
+  final bool freeDelivery;
 
   MenuItem({
     required this.id,
@@ -89,6 +91,7 @@ class MenuItem {
     this.addonGroups = const [],
     this.leadHours = 0,
     this.branchIds = const [],
+    this.freeDelivery = false,
   });
 
   bool availableAt(int? branch) => branch == null || branchIds.isEmpty || branchIds.contains(branch);
@@ -115,6 +118,7 @@ class MenuItem {
         addonGroups: ((j['addon_groups'] as List?) ?? []).map((g) => AddonGroup.fromJson(g)).toList(),
         leadHours: (j['lead_hours'] as num?)?.toInt() ?? 0,
         branchIds: ((j['branch_ids'] as List?) ?? []).map((v) => (v as num).toInt()).toList(),
+        freeDelivery: j['free_delivery'] == true,
       );
 }
 
@@ -158,7 +162,8 @@ class Branch {
         j['map_url'] as String?,
         (j['delivery_fee'] as num?)?.toDouble() ?? 0,
         j['location'] is Map ? ((j['location']['lat'] as num).toDouble(), (j['location']['lng'] as num).toDouble()) : null,
-        ((j['areas'] as List?) ?? []).map((a) => Area((a['id'] as num).toInt(), L10nText.fromJson(a['name']), (j['id'] as num).toInt())).toList(),
+        ((j['areas'] as List?) ?? []).map((a) => Area((a['id'] as num).toInt(), L10nText.fromJson(a['name']), (j['id'] as num).toInt(),
+            (a['delivery_fee'] as num?)?.toDouble() ?? (j['delivery_fee'] as num?)?.toDouble() ?? 0)).toList(),
       );
 }
 
@@ -167,7 +172,9 @@ class Area {
   final int id;
   final L10nText name;
   final int branchId;
-  const Area(this.id, this.name, this.branchId);
+  /// Delivery fee to this area (far areas cost more; otherwise the branch fee).
+  final double fee;
+  const Area(this.id, this.name, this.branchId, [this.fee = 0]);
 }
 
 class AppConfig {
@@ -193,8 +200,11 @@ class AppConfig {
   final bool onlineOnly;
   final List<int> onlineAlways, onlineCounted;
   final int onlineMaxMeals;
+  /// Free delivery from this many meals (0 = off); side dishes (these categories) don't count.
+  final int freeMeals;
+  final List<int> sideCategories;
   AppConfig(this.cardPayment, this.instagram,
-      {this.cashFee = 0, this.onlineOnly = false, this.onlineAlways = const [], this.onlineCounted = const [], this.onlineMaxMeals = 5, this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false, this.loyalty = const Loyalty()});
+      {this.freeMeals = 0, this.sideCategories = const [], this.cashFee = 0, this.onlineOnly = false, this.onlineAlways = const [], this.onlineCounted = const [], this.onlineMaxMeals = 5, this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false, this.loyalty = const Loyalty()});
 
   factory AppConfig.fromJson(Map<String, dynamic> j) {
     final h = (j['hours'] as Map?) ?? {};
@@ -207,6 +217,8 @@ class AppConfig {
         takingOrders: j['taking_orders'] != false,
         accounts: j['accounts'] == true,
         cashFee: (j['cash_fee'] as num?)?.toDouble() ?? 0,
+        freeMeals: (((j['delivery'] as Map?)?['free_meals']) as num?)?.toInt() ?? 0,
+        sideCategories: [for (final v in ((j['delivery'] as Map?)?['side_categories'] as List?) ?? const []) (v as num).toInt()],
         onlineOnly: (j['online_only'] as Map?)?['on'] == true,
         onlineAlways: [for (final v in ((j['online_only'] as Map?)?['always'] as List?) ?? const []) (v as num).toInt()],
         onlineCounted: [for (final v in ((j['online_only'] as Map?)?['counted'] as List?) ?? const []) (v as num).toInt()],

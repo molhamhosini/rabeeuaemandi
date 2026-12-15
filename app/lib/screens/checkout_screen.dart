@@ -33,14 +33,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _usePoints = false;
 
   /// First-order discount, points to spend and what they are worth, and the total to pay.
-  ({double discount, int points, double pointsValue, double cashFee, double total}) _sums(AppState s) {
+  ({double discount, int points, double pointsValue, double cashFee, double delivery, double total}) _sums(AppState s) {
     final lo = s.config.loyalty;
     final c = s.customer;
     final discount = lo.firstDiscount(s.subtotal, c?.firstOrder ?? false);
     final (pts, value) = _usePoints && c != null ? lo.redeem(c.points, s.subtotal - discount) : (0, 0.0);
     final fee = _payment == 'cash' ? s.config.cashFee : 0.0;
-    return (discount: discount, points: pts, pointsValue: value, cashFee: fee, total: s.subtotal - discount - value + fee);
+    final del = _delivery(s).fee;
+    return (discount: discount, points: pts, pointsValue: value, cashFee: fee, delivery: del, total: s.subtotal - discount - value + fee + del);
   }
+
+  /// Mirrors the server's DeliveryService: the area's fee (far areas cost more), else the branch fee;
+  /// free with a dish marked free delivery, or with enough meals. [left] = meals still needed.
+  ({double fee, double base, bool free, int left}) _delivery(AppState s) {
+    final cfg = s.config;
+    final branch = s.branches.where((b) => b.id == _branch).firstOrNull;
+    final area = _usesArea(s) ? s.areas.where((a) => a.id == _area).firstOrNull : null;
+    final base = area?.fee ?? branch?.deliveryFee ?? 0;
+    final meals = s.cart.where((x) => !cfg.sideCategories.contains(x.item.categoryId)).fold<int>(0, (n, x) => n + x.qty);
+    final free = s.cart.any((x) => x.item.freeDelivery) || (cfg.freeMeals > 0 && meals >= cfg.freeMeals);
+    final left = cfg.freeMeals > 0 && !free ? cfg.freeMeals - meals : 0;
+    return (fee: _fulfillment != 'delivery' || free ? 0 : base, base: base, free: free, left: left);
+  }
+
+  /// Far areas cost more, so a map pin alone can't tell the fee: then the customer also picks the area.
+  bool _feesVary(AppState s) => s.branches.any((b) => b.areas.any((a) => a.fee != b.deliveryFee));
+  bool _usesArea(AppState s) => _placeBy == 'area' || _feesVary(s);
 
   Widget _savingsCard(AppState s, String l) {
     final lo = s.config.loyalty;
@@ -83,6 +101,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       row(tr('subtotal', l), '${money(s.subtotal)} ${tr('aed', l)}'),
       if (sum.discount > 0) row(tr('first_discount', l), '- ${money(sum.discount)} ${tr('aed', l)}', color: Brand.red),
       if (sum.pointsValue > 0) row('${tr('points_used', l)} (${sum.points})', '- ${money(sum.pointsValue)} ${tr('aed', l)}', color: Brand.red),
+      if (sum.delivery > 0) row(tr('delivery_fee', l), '+ ${money(sum.delivery)} ${tr('aed', l)}'),
       if (sum.cashFee > 0) row(tr('cash_fee', l), '+ ${money(sum.cashFee)} ${tr('aed', l)}'),
       row(tr('total', l), '${money(sum.total)} ${tr('aed', l)}', bold: true),
       if (lo.pointsOn && lo.earnFor(sum.total) > 0)
@@ -149,6 +168,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final missing = s.cart.where((c) => !c.item.availableAt(_branch)).map((c) => c.item.name.of(l)).toSet().toList();
     final blocked = !s.config.takingOrders || missing.isNotEmpty || _payment == null;
     String? req(String? v) => (v == null || v.trim().isEmpty) ? tr('required', l) : null;
+    final del = _delivery(s);
+    final delSub = del.free
+        ? tr('free_delivery', l)
+        : del.base > 0
+            ? '${tr('delivery_fee', l)}: ${money(del.base)} ${tr('aed', l)}'
+            : tr('free_delivery', l);
 
     return Scaffold(
       appBar: AppBar(title: Text(tr('checkout', l))),
@@ -178,10 +203,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ]),
           _Card(title: tr('fulfillment', l), children: [
             Row(children: [
-              Expanded(child: _Choice(selected: _fulfillment == 'delivery', title: tr('deliver', l), subtitle: tr('free_delivery', l), onTap: () => setState(() => _fulfillment = 'delivery'))),
+              Expanded(child: _Choice(selected: _fulfillment == 'delivery', title: tr('deliver', l), subtitle: delSub, onTap: () => setState(() => _fulfillment = 'delivery'))),
               const SizedBox(width: 10),
               Expanded(child: _Choice(selected: _fulfillment == 'pickup', title: tr('pickup', l), subtitle: '', onTap: () => setState(() => _fulfillment = 'pickup'))),
             ]),
+            if (_fulfillment == 'delivery' && del.left > 0 && del.base > 0)
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(color: const Color(0xFFFFF3D9), borderRadius: BorderRadius.circular(12)),
+                child: Row(children: [
+                  const Icon(Icons.local_shipping_outlined, color: Brand.gold2, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(tr('free_hint', l).replaceAll(':n', '${del.left}'), style: const TextStyle(color: Brand.brown, fontWeight: FontWeight.w700))),
+                ]),
+              ),
             const SizedBox(height: 6),
             if (!_editContact)
               _SavedRow(
@@ -205,11 +241,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ],
             if (_fulfillment == 'delivery') ...[
               const SizedBox(height: 12),
-              if (!_editAddress)
+              if (!_editAddress && (!_usesArea(s) || _area != null || s.areas.isEmpty))
                 _SavedRow(
                   icon: Icons.location_on_rounded,
                   title: tr('deliver_here', l),
-                  lines: [_address.text.trim()],
+                  lines: [
+                    if (_usesArea(s) && _area != null)
+                      [
+                        s.areas.where((a) => a.id == _area).map((a) => a.name.of(l)).firstOrNull ?? '',
+                        if (!del.free && del.fee > 0) '${tr('delivery_fee', l)}: ${money(del.fee)} ${tr('aed', l)}',
+                      ].where((x) => x.isNotEmpty).join(' · '),
+                    _address.text.trim(),
+                  ],
                   change: tr('change', l),
                   onChange: () => setState(() => _editAddress = true),
                 )
@@ -265,7 +308,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final areas = s.areas;
     if (_area != null && !areas.any((a) => a.id == _area)) _area = null;
     if (areas.isEmpty) _placeBy = 'map'; // server without area lists yet
-    final branchOf = _placeBy == 'area'
+    final branchOf = _usesArea(s) && _area != null
         ? areas.where((a) => a.id == _area).map((a) => a.branchId).firstOrNull
         : (_pin != null ? s.nearestBranch(_pin!) : null);
     final branchName = s.branches.where((b) => b.id == branchOf).map((b) => b.name.of(l)).firstOrNull;
@@ -286,19 +329,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         }),
       ),
       if (areas.isNotEmpty) const SizedBox(height: 10),
-      if (_placeBy == 'map')
-        _pinTile(s, l)
-      else
+      if (_placeBy == 'map') _pinTile(s, l),
+      if (_placeBy == 'map' && _feesVary(s)) const SizedBox(height: 10),
+      if (_placeBy == 'area' || _feesVary(s))
         DropdownButtonFormField<int>(
           key: const Key('area'),
           initialValue: _area,
           isExpanded: true,
-          decoration: InputDecoration(labelText: tr('area', l)),
+          decoration: InputDecoration(labelText: tr(_placeBy == 'map' ? 'area_for_fee' : 'area', l)),
           validator: (v) => v == null ? tr('area_or_map', l) : null,
           items: [
             for (final b in s.branches) ...[
               DropdownMenuItem<int>(enabled: false, value: -b.id, child: Text(b.name.of(l), style: const TextStyle(color: Brand.gold2, fontWeight: FontWeight.w800))),
-              for (final a in b.areas) DropdownMenuItem<int>(value: a.id, child: Padding(padding: const EdgeInsetsDirectional.only(start: 12), child: Text(a.name.of(l)))),
+              for (final a in b.areas) DropdownMenuItem<int>(value: a.id, child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 12),
+                  child: Text(a.fee > 0 ? '${a.name.of(l)}  (+${money(a.fee)} ${tr('aed', l)})' : a.name.of(l)))),
             ],
           ],
           onChanged: (v) => setState(() {
@@ -317,7 +362,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// Point the order at the branch that serves the chosen area or pin.
   void _syncBranch(AppState s) {
     if (_fulfillment != 'delivery') return;
-    final id = _placeBy == 'area'
+    final id = _usesArea(s) && _area != null
         ? s.areas.where((a) => a.id == _area).map((a) => a.branchId).firstOrNull
         : (_pin != null ? s.nearestBranch(_pin!) : null);
     if (id != null && id != _branch) {
@@ -475,7 +520,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           payment: _payment!,
           scheduledAt: later && _at != null ? _fmt(_at!) : null,
           location: _placeBy == 'map' ? _pin : null,
-          areaId: _placeBy == 'area' ? _area : null,
+          areaId: _usesArea(s) ? _area : null,
           usePoints: _sums(s).points,
         ),
         s.lang,

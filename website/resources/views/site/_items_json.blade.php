@@ -9,6 +9,7 @@
           'desc' => $i->tr('description'),
           'lead' => (int) $i->category?->lead_hours,
           'cat' => $i->category_id,
+          'free' => (bool) $i->free_delivery,
           'branches' => $i->branchList(),
           'options' => $i->options->map(fn ($o) => ['id' => $o->id, 'name' => $o->tr('name'), 'price' => (float) $o->price])->values()->all(),
           'groups' => $i->addonGroups->map(fn ($g) => [

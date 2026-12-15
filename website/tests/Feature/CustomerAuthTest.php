@@ -209,6 +209,6 @@ class CustomerAuthTest extends TestCase
         $active = $branch->areas()->where('is_active', true)->pluck('name_en', 'name_ar')->all();
         $this->assertSame(['الشهامة' => 'Al Shahamah', 'الرحبة' => 'الرحبة', 'مدينة الرياض' => 'Riyadh City'], $active);
         $this->assertFalse($old->fresh()->is_active);
-        $this->get(route('admin.branches'))->assertOk()->assertSee('مدينة الرياض');
+        $this->get(route('admin.areas'))->assertOk()->assertSee('مدينة الرياض');
     }
 }
