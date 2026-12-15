@@ -2,6 +2,7 @@
 @section('title', __('site.nav.home'))
 @section('content')
 @php($arrow = app()->getLocale() === 'en' ? '→' : '←')
+@php($delTitle = \App\Services\DeliveryService::anyFee() ? __('site.delivery_title') : __('site.free_delivery'))
 <section class="hero">
   <div class="hero-glow"></div>
   <div class="wrap">
@@ -14,7 +15,7 @@
         <a class="btn btn-outline-light btn-lg" href="{{ route('branches') }}">{{ __('site.our_branches') }}</a>
       </div>
       <ul class="hero-chips">
-        <li><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>{{ __('site.free_delivery') }}</li>
+        <li><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>{{ $delTitle }}</li>
         <li><svg viewBox="0 0 24 24"><path d="M3 18v-5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v5"/><path d="M3 18h18"/><path d="M6 10V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>{{ __('site.family') }}</li>
         <li><svg viewBox="0 0 24 24"><ellipse cx="12" cy="15" rx="9" ry="4"/><path d="M5 13c1-4 4-6 7-6s6 2 7 6"/><path d="M12 4v3"/></svg>{{ __('site.banquets') }}</li>
       </ul>
@@ -77,7 +78,7 @@
       <i class="orn start"></i>
       <p>{{ __('site.about_text') }}</p>
       <div class="about-feats">
-        <div><b>{{ __('site.free_delivery') }}</b><span>{{ __('site.free_delivery_sub') }}</span></div>
+        <div><b>{{ $delTitle }}</b><span>{{ __('site.free_delivery_sub') }}</span></div>
         <div><b>{{ __('site.family') }}</b><span>{{ __('site.family_sub') }}</span></div>
         <div><b>{{ __('site.banquets') }}</b><span>{{ __('site.banquets_sub') }}</span></div>
       </div>
@@ -88,7 +89,7 @@
 <section class="section van-sec">
   <div class="wrap van">
     <div class="van-copy">
-      <span class="eyebrow">{{ __('site.free_delivery') }}</span>
+      <span class="eyebrow">{{ $delTitle }}</span>
       <h2>{{ __('site.van_title') }}</h2>
       <i class="orn start"></i>
       <p>{{ __('site.van_text') }}</p>

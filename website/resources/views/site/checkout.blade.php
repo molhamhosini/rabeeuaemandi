@@ -18,11 +18,12 @@
       <div class="card">
         <h3>{{ __('site.checkout.fulfillment') }}</h3>
         <div class="seg" style="margin-bottom:16px">
-          <label><input type="radio" name="fulfillment" value="delivery" checked><span><b>{{ __('site.checkout.delivery') }}</b><small>{{ __('site.free_delivery') }}</small></span></label>
+          <label><input type="radio" name="fulfillment" value="delivery" checked><span><b>{{ __('site.checkout.delivery') }}</b><small>{{ $anyFee ? __('site.delivery_to_door') : __('site.free_delivery') }}</small></span></label>
           <label><input type="radio" name="fulfillment" value="pickup"><span><b>{{ __('site.checkout.pickup') }}</b><small>{{ __('site.order.payments.unpaid') }}</small></span></label>
         </div>
         <div class="field"><label for="n">{{ __('site.checkout.name') }}</label><input id="n" name="customer_name" autocomplete="name" required></div>
         <div class="field"><label for="p">{{ __('site.checkout.phone') }}</label><input id="p" name="customer_phone" type="tel" inputmode="tel" dir="ltr" placeholder="05X XXX XXXX" autocomplete="tel" required></div>
+        <div class="field" hidden><label for="ar">{{ __('site.checkout.area') }}</label><select id="ar" name="area_id" data-ph="{{ __('site.checkout.area_ph') }}" data-req="{{ __('site.area_required_web') }}"></select></div>
         <div class="field" data-address><label for="a">{{ __('site.checkout.address') }}</label><textarea id="a" name="address" rows="2" placeholder="{{ __('site.checkout.address_ph') }}"></textarea></div>
         <div class="field"><label for="o">{{ __('site.checkout.notes') }}</label><textarea id="o" name="notes" rows="2" placeholder="{{ __('site.checkout.notes_ph') }}"></textarea></div>
       </div>
@@ -57,7 +58,8 @@
         <h3>{{ __('site.checkout.summary') }}</h3>
         <div data-cart-lines data-compact></div>
         <div class="sum" style="margin-top:10px"><span>{{ __('site.cart.subtotal') }}</span><span><span data-cart-total>0</span> {{ __('site.aed') }}</span></div>
-        <div class="sum"><span>{{ __('site.cart.delivery') }}</span><span>{{ __('site.cart.free') }}</span></div>
+        <div class="sum" data-delivery="{{ json_encode($delivery) }}" data-free="{{ __('site.cart.free') }}" data-hint="{{ __('site.free_hint') }}"><span>{{ __('site.cart.delivery') }}</span><span data-delivery-val>{{ __('site.cart.free') }}</span></div>
+        <p class="lead-note" data-free-hint hidden></p>
         <div class="sum" data-cash-fee="{{ $cashFee }}" hidden><span>{{ __('site.cart.cash_fee') }}</span><span>{{ \App\Services\OrderService::money($cashFee) }} {{ __('site.aed') }}</span></div>
         <div class="sum total"><span>{{ __('site.cart.total') }}</span><span><span data-grand-total>0</span> {{ __('site.aed') }}</span></div>
         <button class="btn btn-primary btn-block" style="margin-top:14px" type="submit" data-submit @if($paused) data-paused @endif

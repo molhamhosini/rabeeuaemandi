@@ -24,9 +24,7 @@
     <div class="field"><label>{{ __('admin.branch_lng') }}</label><input name="lng" value="{{ $b->lng }}" dir="ltr" placeholder="54.3560"></div>
   </div>
   <div class="field">
-    <label>{{ __('admin.areas') }}</label>
-    <textarea name="areas" rows="8" style="width:100%">{{ $b->areas->where('is_active', true)->map(fn ($a) => $a->name_ar.' | '.$a->name_en)->implode("\n") }}</textarea>
-    <small style="color:#7A6E60">{{ __('admin.areas_help') }}</small>
+    <p class="sub" style="margin:6px 0 0">{{ __('admin.ar.moved', ['n' => $b->areas->where('is_active', true)->count()]) }} <a href="{{ route('admin.areas') }}">{{ __('admin.ar.nav') }}</a></p>
   </div>
   <label style="display:flex;gap:8px;margin:6px 0 14px"><input type="checkbox" name="is_active" value="1" @checked($b->is_active)> {{ __('site.admin.active') }}</label>
   <button class="btn btn-primary">{{ __('site.admin.save') }}</button>

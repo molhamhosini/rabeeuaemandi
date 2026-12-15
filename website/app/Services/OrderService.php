@@ -183,6 +183,8 @@ class OrderService
             $subtotal = 0;
             $lead = 0;
             $bigOrder = false; // a banquet or cooking service
+            $freeDish = false; // a dish the owner marked free delivery
+            $meals = 0; // main dishes, for the free-delivery rule
             $countedMeals = 0; // lamb and fish meals
             foreach ($data['items'] as $row) {
                 $item = Item::with('options', 'addonGroups.addons', 'category')->where('is_active', true)->findOrFail($row['item_id']);
@@ -191,6 +193,8 @@ class OrderService
                 }
                 $lead = max($lead, (int) $item->category?->lead_hours);
                 $slug = $item->category?->slug;
+                $freeDish = $freeDish || (bool) $item->free_delivery;
+                if (! in_array($slug, DeliveryService::SIDES, true)) $meals += (int) $row['quantity'];
                 $bigOrder = $bigOrder || in_array($slug, self::ONLINE_ALWAYS, true);
                 if (in_array($slug, self::ONLINE_COUNTED, true)) $countedMeals += (int) $row['quantity'];
                 $option = null;
@@ -230,7 +234,7 @@ class OrderService
             }
 
             $scheduled = $this->schedule($data['scheduled_at'] ?? null, $lead);
-            $fee = $data['fulfillment'] === 'delivery' ? (float) $branch->delivery_fee : 0;
+            $fee = $data['fulfillment'] === 'delivery' ? DeliveryService::fee($branch, $area, $freeDish, $meals) : 0;
             $payFee = $data['payment_method'] === 'cash' ? self::cashFee() : 0;
 
             // signed-in app customers: first-order discount, then points (on what is left of the food)
@@ -348,6 +352,7 @@ class OrderService
             }
         }
         $lines[] = '';
+        if ((float) $order->delivery_fee > 0) $lines[] = ($ar ? 'رسوم التوصيل: ' : 'Delivery fee: ').self::money($order->delivery_fee).' AED';
         if ((float) $order->payment_fee > 0) $lines[] = ($ar ? 'رسوم الدفع نقدًا: ' : 'Cash payment fee: ').self::money($order->payment_fee).' AED';
         if ((float) $order->discount > 0) $lines[] = ($ar ? 'خصم أول طلب: -' : 'First-order discount: -').self::money($order->discount).' AED';
         if ($order->points_used > 0) $lines[] = ($ar ? 'خصم النقاط ('.$order->points_used.' نقطة): -' : 'Points ('.$order->points_used.'): -').self::money($order->points_value).' AED';

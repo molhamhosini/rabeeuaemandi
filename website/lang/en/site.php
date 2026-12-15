@@ -28,6 +28,7 @@ return [
     'required' => 'Required',
     'prices_incl_vat' => 'All prices include VAT',
     'free_delivery' => 'Free delivery',
+    'delivery_title' => 'Delivery to your door',
     'free_delivery_sub' => 'Your order arrives hot at your door',
     'family' => 'Arabic seating & family rooms',
     'family_sub' => 'Floor majlis and comfortable family halls',
@@ -46,7 +47,7 @@ return [
     ],
     'checkout' => [
         'title' => 'Checkout', 'branch' => 'Branch', 'fulfillment' => 'How do you want it?', 'delivery' => 'Delivery', 'pickup' => 'Pickup',
-        'name' => 'Name', 'phone' => 'Mobile number', 'address' => 'Full address', 'address_ph' => 'Area, street, villa or flat number',
+        'name' => 'Name', 'phone' => 'Mobile number', 'area' => 'Delivery area', 'area_ph' => 'Choose your area', 'address' => 'Full address', 'address_ph' => 'Street, villa or flat number, landmark',
         'notes' => 'Notes', 'notes_ph' => 'e.g. no onions, rice on the side', 'payment' => 'Payment',
         'pay_card' => 'Pay online by card', 'pay_card_sub' => 'Visa, Mastercard, Apple Pay, Google Pay',
         'pay_cash' => 'Cash on delivery', 'pay_cash_sub' => 'Your order goes straight to the restaurant, pay cash to the driver or at the branch', 'submit_cash' => 'Place order',
@@ -113,4 +114,7 @@ return [
     'area_unknown' => 'This area is not in our list',
     'area_other_branch' => ':area is served by :branch',
     'too_many' => ':group for :item: at most :max',
+    'delivery_to_door' => 'To your door',
+    'free_hint' => 'Add :n more meal(s) for free delivery',
+    'area_required_web' => 'Choose your delivery area',
 ];
