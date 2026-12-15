@@ -30,8 +30,10 @@ class AccountController extends Controller
             'email' => 'required|email|max:190|unique:users,email',
             'password' => ['required', Password::min(8)],
             'branch_id' => 'nullable|exists:branches,id',
+            'perms' => 'array',
+            'perms.*' => 'in:'.implode(',', User::PERMISSIONS),
         ]);
-        User::create($data + ['is_admin' => true]);
+        User::create($this->withPerms($data, $request) + ['is_admin' => true]);
         return back()->with('ok', __('admin.acc.created'));
     }
 
@@ -43,13 +45,15 @@ class AccountController extends Controller
             'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['nullable', Password::min(8)],
             'branch_id' => 'nullable|exists:branches,id',
+            'perms' => 'array',
+            'perms.*' => 'in:'.implode(',', User::PERMISSIONS),
         ]);
         // never leave the restaurant without an owner account
         if ($user->isOwner() && ! empty($data['branch_id']) && User::where('is_admin', true)->whereNull('branch_id')->count() < 2) {
             return back()->withErrors(['branch_id' => __('admin.acc.last_owner')]);
         }
         if (empty($data['password'])) unset($data['password']);
-        $user->update($data + ['branch_id' => $data['branch_id'] ?? null]);
+        $user->update($this->withPerms($data + ['branch_id' => $data['branch_id'] ?? null], $request));
         return back()->with('ok', __('site.admin.saved'));
     }
 
@@ -64,5 +68,15 @@ class AccountController extends Controller
         }
         $user->delete();
         return back()->with('ok', __('admin.acc.deleted'));
+    }
+
+    /** The ticked permissions (the form always sends the list, so none ticked = none). */
+    private function withPerms(array $data, Request $request): array
+    {
+        unset($data['perms']);
+        $data['permissions'] = $request->has('perms_sent')
+            ? array_values(array_intersect(User::PERMISSIONS, (array) $request->input('perms', [])))
+            : User::DEFAULT_PERMISSIONS;
+        return $data;
     }
 }

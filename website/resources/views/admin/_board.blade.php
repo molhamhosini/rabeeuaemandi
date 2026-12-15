@@ -31,7 +31,7 @@
             <span class="acts">
               <button type="button" class="btn-s ghost" data-print="{{ route('admin.orders.ticket', $o) }}" title="{{ __('admin.print') }}"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></button>
               @if($o->status === 'new')
-                <button type="button" class="btn-s no" data-step="{{ route('admin.orders.update', $o) }}" data-status="cancelled">{{ __('admin.reject') }}</button>
+                @if(auth()->user()->allows('cancel'))<button type="button" class="btn-s no" data-step="{{ route('admin.orders.update', $o) }}" data-status="cancelled">{{ __('admin.reject') }}</button>@endif
               @endif
               @if($next)
                 <button type="button" class="btn-s {{ $o->status === 'new' ? 'ok' : '' }}" data-step="{{ route('admin.orders.update', $o) }}" data-status="{{ $next[0] }}" @if($o->status === 'new') data-accept @endif data-ticket="{{ route('admin.orders.ticket', $o) }}">{{ __($next[1]) }}</button>

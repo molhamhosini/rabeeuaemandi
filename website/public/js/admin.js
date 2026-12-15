@@ -73,6 +73,7 @@
   }
   $('[data-r-accept]', ring).addEventListener('click', () => act('preparing'));
   $('[data-r-reject]', ring).addEventListener('click', () => act('cancelled'));
+  if (!A.canCancel) $('[data-r-reject]', ring).hidden = true;
   $('[data-r-later]', ring).addEventListener('click', () => { if (shown) later.set(shown.id, Date.now() + 2 * 60 * 1000); hide(); });
 
   // ---- polling

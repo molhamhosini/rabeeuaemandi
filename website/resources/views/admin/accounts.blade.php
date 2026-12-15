@@ -21,6 +21,16 @@
         @foreach($branches as $b)<option value="{{ $b->id }}" @selected($u->branch_id === $b->id)>{{ __('admin.acc.only', ['b' => $b->tr('name')]) }}</option>@endforeach
       </select></div>
   </div>
+  <div class="perms" data-perms @if($u->isOwner()) hidden @endif>
+    <input type="hidden" name="perms_sent" value="1">
+    <label class="ph">{{ __('admin.acc.perms') }}</label>
+    <div class="pgrid">
+      <label class="fixed"><input type="checkbox" checked disabled> {{ __('admin.acc.p.board') }}</label>
+      @foreach(\App\Models\User::PERMISSIONS as $perm)
+        <label><input type="checkbox" name="perms[]" value="{{ $perm }}" @checked(in_array($perm, $u->permissions ?? \App\Models\User::DEFAULT_PERMISSIONS, true))> {{ __('admin.acc.p.'.$perm) }}</label>
+      @endforeach
+    </div>
+  </div>
   <div style="display:flex;gap:8px">
     <button class="btn-s">{{ __('site.admin.save') }}</button>
     @if($u->id !== auth()->id())
@@ -46,11 +56,34 @@
         <option value="">{{ __('admin.acc.all') }}</option>
       </select></div>
   </div>
+  <div class="perms" data-perms @if(false) hidden @endif>
+    <input type="hidden" name="perms_sent" value="1">
+    <label class="ph">{{ __('admin.acc.perms') }}</label>
+    <div class="pgrid">
+      <label class="fixed"><input type="checkbox" checked disabled> {{ __('admin.acc.p.board') }}</label>
+      @foreach(\App\Models\User::PERMISSIONS as $perm)
+        <label><input type="checkbox" name="perms[]" value="{{ $perm }}" @checked(in_array($perm, old('perms', \App\Models\User::DEFAULT_PERMISSIONS), true))> {{ __('admin.acc.p.'.$perm) }}</label>
+      @endforeach
+    </div>
+  </div>
   <small style="display:block;color:var(--muted);margin-bottom:12px">{{ __('admin.acc.password_help') }}</small>
   <button class="btn btn-primary">{{ __('admin.acc.create') }}</button>
 </form>
 
+<script>
+  // the permission boxes matter only for branch accounts
+  document.querySelectorAll('select[name=branch_id]').forEach(sel => {
+    const box = sel.closest('form').querySelector('[data-perms]');
+    const sync = () => { if (box) box.hidden = sel.value === ''; };
+    sel.addEventListener('change', sync); sync();
+  });
+</script>
 <style>
+  .perms{border-top:1px dashed var(--line);margin:4px 0 14px;padding-top:12px}
+  .perms .ph{display:block;font-weight:800;margin-bottom:8px}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 14px}
+  .pgrid label{display:flex;gap:8px;align-items:center;font-size:.92rem}
+  .pgrid label.fixed{color:var(--muted)}
   .acc-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
   .acc .tag{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:800;font-size:.85rem}
   .acc .tag.own{background:var(--brown);color:#fff}

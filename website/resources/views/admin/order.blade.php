@@ -14,12 +14,13 @@
       <div class="acts-row" style="margin-bottom:12px">
         @if($next)<button type="button" class="btn-s ok lg" data-step="{{ route('admin.orders.update', $order) }}" data-status="{{ $next[0] }}" @if($order->status === 'new') data-accept @endif data-ticket="{{ route('admin.orders.ticket', $order) }}">{{ __($next[1]) }}</button>@endif
         <button type="button" class="btn-s gold lg" data-print="{{ route('admin.orders.ticket', $order) }}"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>{{ __('admin.print') }}</button>
-        @unless(in_array($order->status, ['cancelled', 'completed']))
+        @unless(in_array($order->status, ['cancelled', 'completed']) || ! auth()->user()->allows('cancel'))
           <button type="button" class="btn-s no lg" data-step="{{ route('admin.orders.update', $order) }}" data-status="cancelled" data-confirm="{{ __('admin.cancel_confirm') }}">{{ __('admin.cancel') }}</button>
         @endunless
       </div>
       <div class="steps">
         @foreach(__('site.order.statuses') as $k => $v)
+          @continue($k === 'cancelled' && ! auth()->user()->allows('cancel'))
           <button type="button" @class(['cur' => $order->status === $k]) data-step="{{ route('admin.orders.update', $order) }}" data-status="{{ $k }}" @if($k === 'cancelled') data-confirm="{{ __('admin.cancel_confirm') }}" @endif>{{ $v }}</button>
         @endforeach
       </div>

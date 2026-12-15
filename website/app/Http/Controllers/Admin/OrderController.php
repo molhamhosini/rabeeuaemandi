@@ -93,6 +93,9 @@ class OrderController extends Controller
     public function update(Request $request, Order $order)
     {
         $this->guard($order);
+        if ($request->input('status') === 'cancelled' && ! $request->user()->allows('cancel')) {
+            abort(403);
+        }
         $order->update($request->validate([
             'status' => 'required|in:new,confirmed,preparing,out_for_delivery,completed,cancelled',
             'payment_status' => 'nullable|in:unpaid,pending,paid,failed,refunded',

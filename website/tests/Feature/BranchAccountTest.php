@@ -128,4 +128,32 @@ class BranchAccountTest extends TestCase
         $this->delete("/admin/accounts/{$u->id}")->assertRedirect();
         $this->assertNull(User::find($u->id));
     }
+
+    public function test_the_owner_chooses_what_each_branch_account_may_do(): void
+    {
+        $staff = $this->staff($this->danah);
+        $o = $this->order($this->danah, 'Danah Customer');
+        $this->actingAs($this->owner())->put("/admin/accounts/{$staff->id}", [
+            'name' => 'Staff', 'email' => $staff->email, 'branch_id' => $this->danah->id,
+            'perms_sent' => 1, 'perms' => ['menu', 'history'],
+        ])->assertRedirect();
+        $this->assertSame(['history', 'menu'], $staff->fresh()->permissions);
+
+        $this->actingAs($staff->fresh());
+        $this->get('/admin/menu')->assertOk();
+        $this->get('/admin/orders')->assertOk();
+        $this->get('/admin')->assertRedirect(route('admin.board'));
+        $this->post('/admin/pause', ['paused' => 1])->assertRedirect(route('admin.board'));
+        $this->assertFalse(Setting::branchPaused($this->danah->id));
+        $this->patchJson("/admin/orders/{$o->code}", ['status' => 'cancelled'])->assertForbidden();
+        $this->get('/admin/board')->assertOk()->assertDontSee('data-status="cancelled"', false);
+        $this->get('/admin/settings')->assertRedirect(route('admin.board'));
+        $this->get('/admin/accounts')->assertRedirect(route('admin.board'));
+
+        // nothing ticked = only the board
+        $this->actingAs($this->owner())->put("/admin/accounts/{$staff->id}", [
+            'name' => 'Staff', 'email' => $staff->email, 'branch_id' => $this->danah->id, 'perms_sent' => 1,
+        ]);
+        $this->assertSame([], $staff->fresh()->permissions);
+    }
 }
