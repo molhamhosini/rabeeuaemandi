@@ -1,5 +1,8 @@
 @php($rtl = app()->getLocale() !== 'en')
-@php($paused = \App\Models\Setting::ordersPaused())
+@php($me = auth()->user())
+@php($owner = $me?->isOwner())
+{{-- the owner pauses every order; a branch account pauses only its branch --}}
+@php($paused = $owner ? \App\Models\Setting::ordersPaused() : \App\Models\Setting::branchPaused($me?->branch_id))
 @php($receipt = \App\Http\Controllers\Admin\SettingsController::receipt())
 @php($ico = [
   'dashboard' => '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
@@ -9,6 +12,7 @@
   'truck' => '<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   'branches' => '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  'users' => '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>',
   'site' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   'lang' => '<path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 4-3 7-6 8"/><path d="m13 21 4-9 4 9M14.5 18h5"/>',
   'logout' => '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H4"/>',
@@ -31,16 +35,19 @@
 <body class="admin">
 <div class="adm">
   <aside class="side">
-    <div class="brand"><img src="{{ asset('images/brand/logo.png') }}" alt=""><span><b>{{ __('site.brand') }}</b><small>{{ __('site.admin.title') }}</small></span></div>
+    <div class="brand"><img src="{{ asset('images/brand/logo.png') }}" alt=""><span><b>{{ __('site.brand') }}</b><small>{{ $me?->branch ? $me->branch->tr('name') : __('site.admin.title') }}</small></span></div>
     <nav class="anav">
       <a href="{{ route('admin.dashboard') }}" @class(['on' => request()->routeIs('admin.dashboard')])>{!! $svg('dashboard') !!}<span>{{ __('admin.dashboard') }}</span></a>
       <a href="{{ route('admin.board') }}" @class(['on' => request()->routeIs('admin.board')])>{!! $svg('board') !!}<span>{{ __('admin.board') }}</span><span class="badge" data-new-badge data-zero>0</span></a>
       <a href="{{ route('admin.orders') }}" @class(['on' => request()->routeIs('admin.orders*')])>{!! $svg('orders') !!}<span>{{ __('admin.history') }}</span></a>
+      @if($owner)
       <a href="{{ route('admin.menu') }}" @class(['on' => request()->routeIs('admin.menu', 'admin.items*')])>{!! $svg('menu') !!}<span>{{ __('admin.menu') }}</span></a>
       <a href="{{ route('admin.settings') }}" @class(['on' => request()->routeIs('admin.settings*')])>{!! $svg('settings') !!}<span>{{ __('admin.settings') }}</span></a>
       <a class="hide-m" href="{{ route('admin.branches') }}" @class(['on' => request()->routeIs('admin.branches*')])>{!! $svg('branches') !!}<span>{{ __('admin.branches') }}</span></a>
       <a class="hide-m" href="{{ route('admin.areas') }}" @class(['on' => request()->routeIs('admin.areas*')])>{!! $svg('truck') !!}<span>{{ __('admin.ar.nav') }}</span></a>
       <a class="hide-m" href="{{ route('admin.pages') }}" @class(['on' => request()->routeIs('admin.pages*')])>{!! $svg('orders') !!}<span>{{ __('admin.pages') }}</span></a>
+      <a class="hide-m" href="{{ route('admin.accounts') }}" @class(['on' => request()->routeIs('admin.accounts*')])>{!! $svg('users') !!}<span>{{ __('admin.acc.nav') }}</span></a>
+      @endif
     </nav>
     <div class="anav foot">
       <a href="{{ route('home') }}" target="_blank">{!! $svg('site') !!}<span>{{ __('admin.view_site') }}</span></a>

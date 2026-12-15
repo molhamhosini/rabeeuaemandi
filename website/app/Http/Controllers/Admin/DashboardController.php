@@ -17,7 +17,7 @@ class DashboardController extends Controller
         $now = now(OrderService::TZ);
         $todayStart = $now->copy()->startOfDay()->utc();
         $yesterdayStart = $now->copy()->subDay()->startOfDay()->utc();
-        $sold = fn () => Order::where('status', '!=', 'cancelled');
+        $sold = fn () => Order::visible()->where('status', '!=', 'cancelled');
 
         $today = $sold()->where('created_at', '>=', $todayStart)->get(['id', 'total', 'branch_id']);
         $yesterday = $sold()->whereBetween('created_at', [$yesterdayStart, $todayStart])->get(['total']);
@@ -32,7 +32,7 @@ class DashboardController extends Controller
             $chart[] = ['day' => $d->copy(), 'total' => (float) $rows->sum('total'), 'count' => $rows->count()];
         }
 
-        $top = OrderItem::whereHas('order', fn ($q) => $q->where('status', '!=', 'cancelled')->where('created_at', '>=', now()->subDays(7)))
+        $top = OrderItem::whereHas('order', fn ($q) => $q->visible()->where('status', '!=', 'cancelled')->where('created_at', '>=', now()->subDays(7)))
             ->selectRaw('item_id, SUM(quantity) as qty, SUM(line_total) as sales')
             ->groupBy('item_id')->orderByDesc('qty')->limit(5)->get();
         $items = Item::whereIn('id', $top->pluck('item_id'))->get()->keyBy('id');
@@ -45,20 +45,20 @@ class DashboardController extends Controller
                 'avg' => $today->count() ? (float) $today->avg('total') : 0,
                 'y_count' => $yesterday->count(),
                 'y_sales' => (float) $yesterday->sum('total'),
-                'new' => Order::where('status', 'new')->count(),
-                'active' => Order::whereIn('status', ['confirmed', 'preparing', 'out_for_delivery'])->count(),
+                'new' => Order::visible()->where('status', 'new')->count(),
+                'active' => Order::visible()->whereIn('status', ['confirmed', 'preparing', 'out_for_delivery'])->count(),
             ],
             'chart' => $chart,
             'top' => $top->map(fn ($r) => ['item' => $items->get($r->item_id), 'qty' => (int) $r->qty, 'sales' => (float) $r->sales])->filter(fn ($r) => $r['item']),
-            'branches' => Branch::orderBy('sort')->get()->map(fn ($b) => [
+            'branches' => Branch::orderBy('sort')->when(auth()->user()->branch_id, fn ($q, $b) => $q->whereKey($b))->get()->map(fn ($b) => [
                 'name' => $b->tr('name'),
                 'count' => $today->where('branch_id', $b->id)->count(),
                 'sales' => (float) $today->where('branch_id', $b->id)->sum('total'),
             ]),
-            'upcoming' => Order::with('branch')->whereNotNull('scheduled_at')
+            'upcoming' => Order::visible()->with('branch')->whereNotNull('scheduled_at')
                 ->where('scheduled_at', '>=', now()->subHour())->where('scheduled_at', '<=', now()->addDays(7))
                 ->whereNotIn('status', ['cancelled', 'completed'])->orderBy('scheduled_at')->limit(8)->get(),
-            'fresh' => Order::with('branch')->where('status', 'new')->latest('id')->limit(6)->get(),
+            'fresh' => Order::visible()->with('branch')->where('status', 'new')->latest('id')->limit(6)->get(),
         ]);
     }
 
@@ -66,11 +66,11 @@ class DashboardController extends Controller
     public function poll()
     {
         $en = app()->getLocale() === 'en';
-        $new = Order::with('items', 'branch')->where('status', 'new')->oldest('id')->limit(5)->get();
+        $new = Order::visible()->with('items', 'branch')->where('status', 'new')->oldest('id')->limit(5)->get();
         return response()->json([
-            'new' => Order::where('status', 'new')->count(),
-            'latest' => (int) Order::max('id'),
-            'paused' => \App\Models\Setting::ordersPaused(),
+            'new' => Order::visible()->where('status', 'new')->count(),
+            'latest' => (int) Order::visible()->max('id'),
+            'paused' => \App\Models\Setting::ordersPaused() || \App\Models\Setting::branchPaused(auth()->user()->branch_id),
             // the new-order window shows these with accept / reject
             'orders' => $new->map(fn (Order $o) => [
                 'id' => $o->id,

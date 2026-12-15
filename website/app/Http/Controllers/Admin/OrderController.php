@@ -25,7 +25,7 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         $tab = array_key_exists($request->tab, self::TABS) ? $request->tab : 'all';
-        $base = Order::query()
+        $base = Order::visible()
             ->when($request->branch, fn ($q, $b) => $q->where('branch_id', $b))
             ->when($request->from, fn ($q, $d) => $q->where('created_at', '>=', now(OrderService::TZ)->parse($d)->startOfDay()->utc()))
             ->when($request->to, fn ($q, $d) => $q->where('created_at', '<', now(OrderService::TZ)->parse($d)->addDay()->startOfDay()->utc()))
@@ -51,7 +51,7 @@ class OrderController extends Controller
             'sum' => (float) $this->tab(clone $base, $tab)->where('status', '!=', 'cancelled')->sum('total'),
             'counts' => $counts,
             'tab' => $tab,
-            'branches' => Branch::orderBy('sort')->get(),
+            'branches' => Branch::orderBy('sort')->when($request->user()->branch_id, fn ($q, $b) => $q->whereKey($b))->get(),
         ]);
     }
 
@@ -68,28 +68,31 @@ class OrderController extends Controller
     {
         $todayStart = now(OrderService::TZ)->startOfDay()->utc();
         $cols = [
-            'new' => Order::with('items', 'branch')->where('status', 'new')->oldest('id')->get(),
-            'preparing' => Order::with('items', 'branch')->whereIn('status', ['confirmed', 'preparing'])
+            'new' => Order::visible()->with('items', 'branch')->where('status', 'new')->oldest('id')->get(),
+            'preparing' => Order::visible()->with('items', 'branch')->whereIn('status', ['confirmed', 'preparing'])
                 ->orderByRaw('scheduled_at IS NULL DESC')->orderBy('scheduled_at')->oldest('id')->get(),
-            'out' => Order::with('items', 'branch')->where('status', 'out_for_delivery')->oldest('id')->get(),
-            'done' => Order::with('items', 'branch')->where('status', 'completed')->where('updated_at', '>=', $todayStart)->latest('updated_at')->limit(12)->get(),
+            'out' => Order::visible()->with('items', 'branch')->where('status', 'out_for_delivery')->oldest('id')->get(),
+            'done' => Order::visible()->with('items', 'branch')->where('status', 'completed')->where('updated_at', '>=', $todayStart)->latest('updated_at')->limit(12)->get(),
         ];
         return view($request->boolean('partial') ? 'admin._board' : 'admin.board', ['cols' => $cols]);
     }
 
     public function show(Order $order)
     {
+        $this->guard($order);
         return view('admin.order', ['order' => $order->load('items', 'branch')]);
     }
 
     /** Kitchen ticket for an 80 mm receipt printer. */
     public function ticket(Order $order)
     {
+        $this->guard($order);
         return view('admin.ticket', ['order' => $order->load('items', 'branch')]);
     }
 
     public function update(Request $request, Order $order)
     {
+        $this->guard($order);
         $order->update($request->validate([
             'status' => 'required|in:new,confirmed,preparing,out_for_delivery,completed,cancelled',
             'payment_status' => 'nullable|in:unpaid,pending,paid,failed,refunded',
@@ -102,10 +105,17 @@ class OrderController extends Controller
         return back()->with('ok', __('site.admin.saved'));
     }
 
-    /** Pause or resume taking new orders on the site and the app. */
+    /** A branch account may only open its own branch's orders. */
+    private function guard(Order $order): void
+    {
+        abort_unless(request()->user()->canSee($order), 403);
+    }
+
+    /** Pause or resume taking new orders: the owner pauses everything, a branch account only its branch. */
     public function pause(Request $request)
     {
-        Setting::put('orders_paused', $request->boolean('paused'));
+        $branch = $request->user()->branch_id;
+        Setting::put($branch ? 'orders_paused.'.$branch : 'orders_paused', $request->boolean('paused'));
         return back()->with('ok', __($request->boolean('paused') ? 'admin.paused_on' : 'admin.paused_off'));
     }
 
