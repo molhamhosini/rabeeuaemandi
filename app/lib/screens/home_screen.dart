@@ -34,7 +34,7 @@ class HomeScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Row(children: [
-              _Perk(Icons.local_shipping_outlined, tr('free_delivery', l)),
+              _Perk(Icons.local_shipping_outlined, tr(s.anyDeliveryFee ? 'delivery_home' : 'free_delivery', l)),
               const SizedBox(width: 8),
               _Perk(Icons.weekend_outlined, tr('family', l)),
               const SizedBox(width: 8),

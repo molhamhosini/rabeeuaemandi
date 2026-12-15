@@ -96,6 +96,8 @@ class AppState extends ChangeNotifier {
   }
 
   List<Area> get areas => branches.expand((b) => b.areas).toList();
+  /// Some delivery costs money (then the app stops promising free delivery everywhere).
+  bool get anyDeliveryFee => branches.any((b) => b.deliveryFee > 0 || b.areas.any((a) => a.fee > 0));
 
   /// The branch closest to a map pin (straight-line distance), or null when branches have no location.
   int? nearestBranch((double, double) p) {
