@@ -117,4 +117,5 @@ return [
     'delivery_to_door' => 'To your door',
     'free_hint' => 'Add :n more meal(s) for free delivery',
     'area_required_web' => 'Choose your delivery area',
+    'branch_paused' => ':branch is not taking orders right now. Choose the other branch or try later.',
 ];

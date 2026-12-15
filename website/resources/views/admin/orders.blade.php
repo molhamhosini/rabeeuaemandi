@@ -11,7 +11,7 @@
 <form class="fbar" method="get">
   <input type="hidden" name="tab" value="{{ $tab }}">
   <input class="q" type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('admin.search_ph') }}">
-  <select name="branch"><option value="">{{ __('admin.all_branches') }}</option>@foreach($branches as $b)<option value="{{ $b->id }}" @selected(request('branch') == $b->id)>{{ $b->tr('name') }}</option>@endforeach</select>
+  @if(auth()->user()->isOwner())<select name="branch"><option value="">{{ __('admin.all_branches') }}</option>@foreach($branches as $b)<option value="{{ $b->id }}" @selected(request('branch') == $b->id)>{{ $b->tr('name') }}</option>@endforeach</select>@endif
   <label>{{ __('admin.from') }}<input type="date" name="from" value="{{ request('from') }}"></label>
   <label>{{ __('admin.to') }}<input type="date" name="to" value="{{ request('to') }}"></label>
   <button class="btn-s">{{ __('admin.filter') }}</button>

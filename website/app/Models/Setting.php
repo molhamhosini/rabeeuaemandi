@@ -55,6 +55,12 @@ class Setting extends Model
         return (bool) static::get('orders_paused', false);
     }
 
+    /** A branch account paused its own branch (the other branch keeps taking orders). */
+    public static function branchPaused(?int $branchId): bool
+    {
+        return $branchId !== null && (bool) static::get('orders_paused.'.$branchId, false);
+    }
+
     /** Stripe keys the owner enters in Admin > Settings. Secret ones are stored encrypted with APP_KEY. */
     public const STRIPE = ['key' => false, 'secret' => true, 'webhook_secret' => true];
 

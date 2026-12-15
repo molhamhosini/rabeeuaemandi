@@ -166,6 +166,9 @@ class OrderService
         }
 
         $branch = Branch::where('is_active', true)->findOrFail($data['branch_id']);
+        if (\App\Models\Setting::branchPaused($branch->id)) {
+            throw ValidationException::withMessages(['branch_id' => __('site.branch_paused', ['branch' => $branch->tr('name')])]);
+        }
         $area = null;
         if ($data['fulfillment'] === 'delivery') {
             // the area decides the branch: Al Danah delivers in the city, New Shahamah around Shahamah

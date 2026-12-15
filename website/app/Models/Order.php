@@ -72,4 +72,11 @@ class Order extends Model
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }
+
+    /** Only the orders the signed-in admin account may see: a branch account sees its own branch. */
+    public function scopeVisible($q, ?User $user = null)
+    {
+        $user ??= auth()->user();
+        return $q->when($user?->branch_id, fn ($q, $b) => $q->where('branch_id', $b));
+    }
 }
