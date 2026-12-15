@@ -92,10 +92,17 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final dishW = math.min(size.width * .98, 620.0);
+    // short phones (e.g. 360x640): smaller logo and dish, so the cook fits under the name
+    final compact = size.height < 760;
+    final logoBox = compact ? 146.0 : 196.0;
+    final topGap = size.height * (compact ? .045 : .11);
+    final dishW = math.min(size.width * (compact ? .86 : .98), 620.0);
     final dishH = dishW * 440 / 1200; // the photo is 1200 x 440
-    final dishBottom = size.height * .13; // raised a little from the bottom edge
-    final chefW = math.min(size.width * .6, 340.0);
+    final dishBottom = size.height * (compact ? .07 : .13); // raised a little from the bottom edge
+    // the cook must stay below the name and the tagline, so on short phones he is drawn smaller
+    final textBottom = MediaQuery.of(context).padding.top + topGap + logoBox + (compact ? 16 : 26) + 36 + 10 + 22 + 14;
+    final room = size.height - textBottom - dishBottom - dishH * .5;
+    final chefW = math.max(70.0, math.min(math.min(size.width * .6, 340.0), room / (1.2 * .74)));
     final chefH = chefW * 1.2;
     final t = _c.value;
     // after popping up the cook waves his ladle three times and blinks once
@@ -147,10 +154,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 SafeArea(
                   child: Column(
                     children: [
-                      SizedBox(height: size.height * .11),
+                      SizedBox(height: topGap),
                       SizedBox(
-                        width: 196,
-                        height: 196,
+                        width: logoBox,
+                        height: logoBox,
                         child: CustomPaint(
                           painter: _RingPainter(_ring.value),
                           child: Center(
@@ -159,8 +166,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                               child: Transform.scale(
                                 scale: .6 + .4 * _logo.value,
                                 child: Container(
-                                  width: 164,
-                                  height: 164,
+                                  width: logoBox - 32,
+                                  height: logoBox - 32,
                                   padding: const EdgeInsets.all(4),
                                   decoration: const BoxDecoration(
                                     color: Brand.cream,
@@ -197,7 +204,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                           ),
                         ),
                       ),
-                      const SizedBox(height: 26),
+                      SizedBox(height: compact ? 16 : 26),
                       _fadeUp(
                         _name.value,
                         const Text(
