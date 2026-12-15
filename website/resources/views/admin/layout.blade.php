@@ -37,15 +37,23 @@
   <aside class="side">
     <div class="brand"><img src="{{ asset('images/brand/logo.png') }}" alt=""><span><b>{{ __('site.brand') }}</b><small>{{ $me?->branch ? $me->branch->tr('name') : __('site.admin.title') }}</small></span></div>
     <nav class="anav">
-      <a href="{{ route('admin.dashboard') }}" @class(['on' => request()->routeIs('admin.dashboard')])>{!! $svg('dashboard') !!}<span>{{ __('admin.dashboard') }}</span></a>
+      @if($me?->allows('dashboard'))<a href="{{ route('admin.dashboard') }}" @class(['on' => request()->routeIs('admin.dashboard')])>{!! $svg('dashboard') !!}<span>{{ __('admin.dashboard') }}</span></a>@endif
       <a href="{{ route('admin.board') }}" @class(['on' => request()->routeIs('admin.board')])>{!! $svg('board') !!}<span>{{ __('admin.board') }}</span><span class="badge" data-new-badge data-zero>0</span></a>
-      <a href="{{ route('admin.orders') }}" @class(['on' => request()->routeIs('admin.orders*')])>{!! $svg('orders') !!}<span>{{ __('admin.history') }}</span></a>
-      @if($owner)
+      @if($me?->allows('history'))<a href="{{ route('admin.orders') }}" @class(['on' => request()->routeIs('admin.orders*')])>{!! $svg('orders') !!}<span>{{ __('admin.history') }}</span></a>@endif
+      @if($me?->allows('menu'))
       <a href="{{ route('admin.menu') }}" @class(['on' => request()->routeIs('admin.menu', 'admin.items*')])>{!! $svg('menu') !!}<span>{{ __('admin.menu') }}</span></a>
+      @endif
+      @if($owner)
       <a href="{{ route('admin.settings') }}" @class(['on' => request()->routeIs('admin.settings*')])>{!! $svg('settings') !!}<span>{{ __('admin.settings') }}</span></a>
       <a class="hide-m" href="{{ route('admin.branches') }}" @class(['on' => request()->routeIs('admin.branches*')])>{!! $svg('branches') !!}<span>{{ __('admin.branches') }}</span></a>
+      @endif
+      @if($me?->allows('areas'))
       <a class="hide-m" href="{{ route('admin.areas') }}" @class(['on' => request()->routeIs('admin.areas*')])>{!! $svg('truck') !!}<span>{{ __('admin.ar.nav') }}</span></a>
+      @endif
+      @if($me?->allows('pages'))
       <a class="hide-m" href="{{ route('admin.pages') }}" @class(['on' => request()->routeIs('admin.pages*')])>{!! $svg('orders') !!}<span>{{ __('admin.pages') }}</span></a>
+      @endif
+      @if($owner)
       <a class="hide-m" href="{{ route('admin.accounts') }}" @class(['on' => request()->routeIs('admin.accounts*')])>{!! $svg('users') !!}<span>{{ __('admin.acc.nav') }}</span></a>
       @endif
     </nav>
@@ -61,6 +69,7 @@
       <span class="sp"></span>
       @yield('top')
       <button type="button" class="pill-btn" data-sound title="{{ __('admin.sound_on') }}">{!! $svg('sound') !!}<span>{{ __('admin.sound_on') }}</span></button>
+      @if($me?->allows('pause'))
       <form method="post" action="{{ route('admin.pause') }}" style="margin:0">@csrf
         <input type="hidden" name="paused" value="{{ $paused ? 0 : 1 }}">
         <button class="pill-btn {{ $paused ? 'off' : 'live' }}" data-pause title="{{ $paused ? __('admin.resume') : __('admin.pause') }}"
@@ -68,6 +77,7 @@
           <span class="dot"></span><span>{{ $paused ? __('admin.paused') : __('admin.taking') }}</span>
         </button>
       </form>
+      @endif
     </header>
     <main class="content">
       @if(session('ok'))<div class="flash">{{ session('ok') }}</div>@endif
@@ -101,6 +111,7 @@ window.ADMIN = {
   poll: @json(route('admin.poll')),
   csrf: @json(csrf_token()),
   autoPrint: @json($receipt['auto_print']),
+  canCancel: @json((bool) $me?->allows('cancel')),
   t: {rejectConfirm: @json(__('admin.reject_confirm')), soundOn: @json(__('admin.sound_ready')), newToast: @json(__('admin.new_order_toast')), error: @json(__('admin.error'))},
 };
 </script>

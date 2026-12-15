@@ -22,31 +22,37 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('logout', [Admin\AuthController::class, 'logout'])->name('logout');
 
     Route::middleware(['auth', 'admin'])->group(function () {
-        Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/', [Admin\DashboardController::class, 'index'])->middleware('owner:dashboard')->name('dashboard');
         Route::get('poll', [Admin\DashboardController::class, 'poll'])->name('poll');
         Route::get('board', [Admin\OrderController::class, 'board'])->name('board');
-        Route::post('pause', [Admin\OrderController::class, 'pause'])->name('pause');
-        Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders');
+        Route::post('pause', [Admin\OrderController::class, 'pause'])->middleware('owner:pause')->name('pause');
+        Route::get('orders', [Admin\OrderController::class, 'index'])->middleware('owner:history')->name('orders');
         Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
         Route::get('orders/{order}/ticket', [Admin\OrderController::class, 'ticket'])->name('orders.ticket');
         Route::patch('orders/{order}', [Admin\OrderController::class, 'update'])->name('orders.update');
-        // the owner only: branch accounts see their branch's orders and nothing else
-        Route::middleware('owner')->group(function () {
+        // branch accounts see only what the owner gave them; settings, branches and accounts stay with the owner
+        Route::middleware('owner:menu')->group(function () {
             Route::get('menu', [Admin\MenuController::class, 'index'])->name('menu');
             Route::get('items/create', [Admin\MenuController::class, 'create'])->name('items.create');
             Route::post('items', [Admin\MenuController::class, 'store'])->name('items.store');
             Route::get('items/{item}/edit', [Admin\MenuController::class, 'edit'])->name('items.edit');
             Route::put('items/{item}', [Admin\MenuController::class, 'update'])->name('items.update');
             Route::patch('items/{item}/toggle', [Admin\MenuController::class, 'toggle'])->name('items.toggle');
+        });
+        Route::middleware('owner:areas')->group(function () {
+            Route::get('areas', [Admin\AreaController::class, 'index'])->name('areas');
+            Route::put('areas', [Admin\AreaController::class, 'update'])->name('areas.update');
+            Route::put('areas/rules', [Admin\AreaController::class, 'rules'])->name('areas.rules');
+        });
+        Route::middleware('owner:pages')->group(function () {
+            Route::get('pages', [Admin\PagesController::class, 'index'])->name('pages');
+            Route::put('pages', [Admin\PagesController::class, 'update'])->name('pages.update');
+        });
+        Route::middleware('owner')->group(function () {
             Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
             Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
             Route::match(['post', 'put'], 'settings/stripe-test', [Admin\SettingsController::class, 'stripeTest'])->name('settings.stripe-test');
             Route::get('branches', [Admin\BranchController::class, 'index'])->name('branches');
-            Route::get('areas', [Admin\AreaController::class, 'index'])->name('areas');
-            Route::put('areas', [Admin\AreaController::class, 'update'])->name('areas.update');
-            Route::put('areas/rules', [Admin\AreaController::class, 'rules'])->name('areas.rules');
-            Route::get('pages', [Admin\PagesController::class, 'index'])->name('pages');
-            Route::put('pages', [Admin\PagesController::class, 'update'])->name('pages.update');
             Route::put('branches/{branch}', [Admin\BranchController::class, 'update'])->name('branches.update');
             Route::get('accounts', [Admin\AccountController::class, 'index'])->name('accounts');
             Route::post('accounts', [Admin\AccountController::class, 'store'])->name('accounts.store');
