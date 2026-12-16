@@ -166,6 +166,32 @@ class _DishScreenState extends State<DishScreen> {
 
   int groupCount(AddonGroup g) => g.addons.fold(0, (t, a) => t + (counts[a.id] ?? 0));
 
+  /// Most a counter may reach: the group max, lowered by a picked choice that caps the plates (the lamb cut).
+  int cap(AddonGroup g) {
+    if (!g.isCounter) return 10;
+    var m = g.maxQty;
+    for (final o in widget.item.addonGroups) {
+      for (final a in o.addons) {
+        if (a.maxPlates != null && (picks[o.id]?.contains(a.id) ?? false) && a.maxPlates! < m) m = a.maxPlates!;
+      }
+    }
+    return m < 1 ? 1 : m;
+  }
+
+  /// After the cut changes, bring plate counts down to the new cap.
+  void clampCounters() {
+    for (final g in widget.item.addonGroups.where((g) => g.isCounter)) {
+      var over = groupCount(g) - cap(g);
+      for (final a in g.addons.reversed) {
+        if (over <= 0) break;
+        final n = counts[a.id] ?? 0;
+        final cut = n < over ? n : over;
+        counts[a.id] = n - cut;
+        over -= cut;
+      }
+    }
+  }
+
   bool picked(AddonGroup g) => (picks[g.id]?.isNotEmpty ?? false) || groupCount(g) > 0;
 
   // a counted addon repeats once per count, so the server gets its id that many times
@@ -178,7 +204,7 @@ class _DishScreenState extends State<DishScreen> {
   void step(AddonGroup g, Addon a, int by) => setState(() {
         final now = counts[a.id] ?? 0;
         final others = groupCount(g) - now;
-        final top = g.isCounter ? g.maxQty - others : 10;
+        final top = g.isCounter ? cap(g) - others : 10;
         final floor = g.isCounter && g.required && others == 0 ? 1 : 0;
         counts[a.id] = (now + by).clamp(floor, top < floor ? floor : top);
         if (missing == g.id && picked(g)) missing = null;
@@ -199,6 +225,7 @@ class _DishScreenState extends State<DishScreen> {
             ..add(a.id);
         }
         if (missing == g.id && set.isNotEmpty) missing = null;
+        clampCounters();
       });
 
   void confirm() {
@@ -376,7 +403,7 @@ class _DishScreenState extends State<DishScreen> {
     final l = widget.lang;
     final others = groupCount(g) - n;
     final canDown = n > (g.isCounter && g.required && others == 0 ? 1 : 0);
-    final canUp = g.isCounter ? groupCount(g) < g.maxQty : n < 10;
+    final canUp = g.isCounter ? groupCount(g) < cap(g) : n < 10;
     Widget btn(IconData icon, bool enabled, int by) => IconButton.filledTonal(
           onPressed: enabled ? () => step(g, a, by) : null,
           icon: Icon(icon, size: 20),
@@ -397,7 +424,7 @@ class _DishScreenState extends State<DishScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (!(g.isCounter && g.addons.length == 1)) Text(a.name.of(l), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               if (g.isCounter)
-                Text('${tr('max', l)} ${g.maxQty}', style: const TextStyle(color: Brand.muted, fontSize: 12))
+                Text('${tr('max', l)} ${cap(g)}', style: const TextStyle(color: Brand.muted, fontSize: 12))
               else if (a.price > 0)
                 Text('+${money(a.price)} ${tr('aed', l)}', style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.brown)),
             ]),
