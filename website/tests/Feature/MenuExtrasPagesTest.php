@@ -26,10 +26,15 @@ class MenuExtrasPagesTest extends TestCase
 
     public function test_meals_with_rice_offer_an_extra_rice_portion_and_no_rice_twins_do_not(): void
     {
-        $extras = fn ($name) => Item::where('name_en', $name)->firstOrFail()->addonGroups()->where('name_en', 'Extras')->firstOrFail()->addons()->pluck('name_en')->all();
-        $this->assertContains('Extra rice portion', $extras('Mandi Lamb'));
-        $this->assertContains('Extra chutney', $extras('Mandi Lamb'));
-        $this->assertNotContains('Extra rice portion', $extras('Mandi Lamb (no rice)'));
+        $groups = fn ($name) => Item::where('name_en', $name)->firstOrFail()->addonGroups()->orderBy('sort')->pluck('name_en')->all();
+        // extra rice sits right under the rice type, one choice per rice type
+        $this->assertSame(['Rice type', 'Extra rice', 'Extras'], $groups('Mandi Lamb'));
+        $this->assertNotContains('Extra rice', $groups('Mandi Lamb (no rice)'));
+        $lamb = Item::where('name_en', 'Mandi Lamb')->first();
+        $this->assertEquals(
+            $lamb->addonGroups()->where('name_en', 'Rice type')->first()->addons()->pluck('name_ar')->all(),
+            $lamb->addonGroups()->where('name_en', 'Extra rice')->first()->addons()->pluck('name_ar')->all());
+        $this->assertNotContains('Extra rice portion', $lamb->addonGroups()->where('name_en', 'Extras')->first()->addons()->pluck('name_en')->all());
     }
 
     public function test_cooking_service_is_last_on_the_menu(): void
@@ -53,8 +58,9 @@ class MenuExtrasPagesTest extends TestCase
         $this->assertSame('نص المالك', $lamb->fresh()->description_ar);
         $this->assertNotEmpty(Item::where('name_en', 'Madhbi Lamb')->value('description_en'));
         $this->assertNotSame(MenuDescriptions::OLD_BANQUET, Item::where('name_en', 'Mandi')->value('description_ar'));
-        $group = Item::where('name_en', 'Mandi Lamb')->first()->addonGroups()->where('name_en', 'Extras')->first();
-        $this->assertSame(1, $group->addons()->where('name_en', 'Extra rice portion')->count());
+        // extra rice by type is kept, not added again to Extras
+        $this->assertSame(0, DB::table('item_addons')->where('name_en', 'Extra rice portion')->count());
+        $this->assertSame(1, Item::where('name_en', 'Mandi Lamb')->first()->addonGroups()->where('name_en', 'Extra rice')->count());
         $this->assertSame('cooking-service', Category::orderByDesc('sort')->value('slug'));
     }
 
@@ -62,13 +68,14 @@ class MenuExtrasPagesTest extends TestCase
     {
         \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-11-28 14:00', 'Asia/Dubai'));
         $item = Item::where('name_en', 'Mandi Chicken')->with('addonGroups.addons')->first();
-        $rice = $item->addonGroups->flatMap->addons->firstWhere('name_en', 'Extra rice portion');
+        $rice = $item->addonGroups->firstWhere('name_en', 'Extra rice')->addons->firstWhere('name_ar', 'بخاري');
         $order = $this->postJson('/api/v1/orders', [
             'branch_id' => \App\Models\Branch::first()->id, 'customer_name' => 'A', 'customer_phone' => '0501234567',
             'fulfillment' => 'pickup', 'payment_method' => 'whatsapp',
-            'items' => [['item_id' => $item->id, 'quantity' => 1, 'addon_ids' => [$rice->id]]],
+            'items' => [['item_id' => $item->id, 'quantity' => 1, 'addon_ids' => [$rice->id, $rice->id]]],
         ])->assertCreated()->json('order');
-        $this->assertEquals(30 + 8, $order['subtotal']);
+        $this->assertEquals(30 + 2 * 8, $order['subtotal']);
+        $this->assertStringContainsString('نفر رز إضافي: بخاري ×2', json_encode($order, JSON_UNESCAPED_UNICODE));
     }
 
     public function test_a_dish_note_reaches_the_order_details(): void

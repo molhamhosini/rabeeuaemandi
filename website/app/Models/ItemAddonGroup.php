@@ -44,10 +44,11 @@ class ItemAddonGroup extends Model
         return trim(preg_replace('/^\s*(أرز|ارز|رز)\s+/u', '', $name));
     }
 
-    /** A rice-type group ("نوع الرز"), where switched-off rice types are left out. */
+    /** A rice-type group ("نوع الرز", or extra rice by type), where switched-off rice types are left out. */
     public function isRiceType(): bool
     {
-        return str_contains($this->name_ar, 'نوع الرز') || str_contains($this->name_ar, 'نوع الأرز');
+        return str_contains($this->name_ar, 'نوع الرز') || str_contains($this->name_ar, 'نوع الأرز')
+            || $this->name_ar === \App\Support\ExtraRice::GROUP[0];
     }
 
     /** The choices customers can pick now. */
@@ -65,9 +66,13 @@ class ItemAddonGroup extends Model
             'multiple' => $this->multiple,
             'max_qty' => (int) $this->max_qty, // above 0: a counter, e.g. 1 to 8 plates
             'required' => $this->required,
+            // pictures of 1, 2, 3... plates: the app shows the counter as picture choices
+            'count_images' => \App\Support\ChoiceImages::plates((int) $this->max_qty),
             'addons' => $this->available()->map(fn ($a) => [
                 'id' => $a->id, 'name' => ['ar' => $a->name_ar, 'en' => $a->name_en], 'price' => (float) $a->price,
                 'image' => \App\Support\ChoiceImages::addon($a->name_ar, $dishImage, (int) $this->max_qty > 0),
+                // a lamb cut caps the plates
+                'max_plates' => $a->max_plates ? (int) $a->max_plates : null,
             ])->values(),
         ];
     }

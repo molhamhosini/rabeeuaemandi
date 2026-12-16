@@ -101,8 +101,8 @@ class MenuController extends Controller
     }
 
     /**
-     * Each group is typed as one choice per line: "Arabic name | English name | price".
-     * The price is added to the dish price and may be left out (free).
+     * Each group is typed as one choice per line: "Arabic name | English name | price | most plates".
+     * The price is added to the dish price and may be left out (free); most plates (a lamb cut) is optional.
      */
     private function syncAddonGroups(Item $item, Request $request): void
     {
@@ -124,6 +124,8 @@ class MenuController extends Controller
                 $group->addons()->create([
                     'name_ar' => $p[0], 'name_en' => ($p[1] ?? '') ?: $p[0],
                     'price' => is_numeric($p[2] ?? null) ? max(0, (float) $p[2]) : 0, 'sort' => $i,
+                    // optional 4th column: most plates with this choice (a lamb cut)
+                    'max_plates' => ctype_digit($p[3] ?? '') && (int) $p[3] > 0 ? min(50, (int) $p[3]) : null,
                 ]);
             }
         }

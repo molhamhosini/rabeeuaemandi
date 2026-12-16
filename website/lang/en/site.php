@@ -89,7 +89,7 @@ return [
     'footer' => ['rights' => 'All rights reserved', 'follow' => 'Follow us', 'policies' => 'Policies', 'admin' => 'Admin'],
     'install_app' => 'Get the app',
     'admin' => [
-        'addon_groups' => 'Extra choices (rice type, serving, extras)', 'addon_hint' => 'One choice per line: Arabic name | English name | extra price. Leave the price empty if free. Clear the group name to remove it.',
+        'addon_groups' => 'Extra choices (rice type, serving, extras)', 'addon_hint' => 'One choice per line: Arabic name | English name | extra price. Leave the price empty if free. An optional fourth column sets the most plates with that choice (lamb cut, e.g. مفاصل | Joints | 0 | 5). Clear the group name to remove it.',
         'group_name_ar' => 'Group name in Arabic', 'group_name_en' => 'Group name in English, e.g. Rice type', 'multiple' => 'Customer can pick several', 'max_qty' => 'Counter, max',
         'addon_lines_ph' => "مندي | Mandi\nمكس | Mixed\nروب إضافي | Extra yogurt | 2",
         'title' => 'Dashboard', 'login' => 'Log in', 'email' => 'Email', 'password' => 'Password', 'logout' => 'Log out',
@@ -120,4 +120,5 @@ return [
     'delivery_off' => 'Meal delivery from :branch is stopped right now. Choose pickup, or the other branch.',
     'delivery_off_note' => 'Meal delivery from this branch is stopped right now. You can pick up from the branch.',
     'branch_paused' => ':branch is not taking orders right now. Choose the other branch or try later.',
+    'plates' => ['one' => '1 plate', 'two' => '2 plates', 'many' => ':n plates'],
 ];

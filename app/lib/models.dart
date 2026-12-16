@@ -31,10 +31,12 @@ class Addon {
   final L10nText name;
   final double price; // added to the dish price
   final String? image;
-  Addon(this.id, this.name, this.price, [this.image]);
+  /// Picking this choice caps the plate counter (a lamb cut "مفاصل" goes on up to 5 plates, "مفطح" on 1).
+  final int? maxPlates;
+  Addon(this.id, this.name, this.price, [this.image, this.maxPlates]);
 
-  factory Addon.fromJson(Map<String, dynamic> j) =>
-      Addon(j['id'] as int, L10nText.fromJson(j['name']), (j['price'] as num).toDouble(), j['image'] as String?);
+  factory Addon.fromJson(Map<String, dynamic> j) => Addon(j['id'] as int, L10nText.fromJson(j['name']),
+      (j['price'] as num).toDouble(), j['image'] as String?, (j['max_plates'] as num?)?.toInt());
 }
 
 class AddonGroup {
@@ -45,9 +47,14 @@ class AddonGroup {
   final List<Addon> addons;
   /// Above 0: a counter with this many at most (number of plates, 1 to 8 per lamb).
   final int maxQty;
-  AddonGroup(this.id, this.name, this.multiple, this.required, this.addons, [this.maxQty = 0]);
+  /// Pictures of 1, 2, 3... plates: the counter is shown as picture choices.
+  final List<String> countImages;
+  AddonGroup(this.id, this.name, this.multiple, this.required, this.addons, [this.maxQty = 0, this.countImages = const []]);
 
   bool get isCounter => maxQty > 0;
+
+  /// A plates counter with a picture for each count (a whole lamb on 1 to 5 plates).
+  bool get pictured => isCounter && addons.length == 1 && countImages.length == maxQty;
 
   /// Paid extras in a multi-choice group are counted too (2 chutney); free choices are ticked.
   bool counted(Addon a) => isCounter || (multiple && a.price > 0);
@@ -59,6 +66,7 @@ class AddonGroup {
         j['required'] == true,
         ((j['addons'] as List?) ?? []).map((a) => Addon.fromJson(a)).toList(),
         (j['max_qty'] as num?)?.toInt() ?? 0,
+        ((j['count_images'] as List?) ?? []).map((u) => u as String).toList(),
       );
 }
 

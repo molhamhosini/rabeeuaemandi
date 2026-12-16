@@ -19,6 +19,8 @@ return new class extends Migration
             ->join('items', 'items.id', '=', 'item_addon_groups.item_id')
             ->where('item_addon_groups.name_en', 'Extras')
             ->where('items.name_en', 'not like', '% (no rice)')
+            // dishes that already have extra rice by type (2026-12-16) keep it
+            ->whereNotExists(fn ($q) => $q->from('item_addon_groups as x')->whereColumn('x.item_id', 'items.id')->where('x.name_en', 'Extra rice'))
             ->pluck('item_addon_groups.id');
         foreach ($groups as $gid) {
             if (DB::table('item_addons')->where('item_addon_group_id', $gid)->where('name_en', $en)->exists()) continue;

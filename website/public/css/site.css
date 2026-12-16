@@ -380,3 +380,11 @@ input[type=datetime-local]{font-family:inherit}
 .sum[hidden]{display:none}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .lead-note.err{color:#9B2A1E;border-color:#E7B4AB;background:#FFF1EE}
+
+/* plates as picture choices (1 to 5 plates of a whole lamb) */
+.plates{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.plate{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border:1.5px solid var(--line);background:var(--white);border-radius:14px;padding:6px;cursor:pointer;font-weight:700;font-size:.9rem}
+.plate[hidden]{display:none}
+.plate input{position:absolute;opacity:0;pointer-events:none}
+.plate img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.plate:has(input:checked){border-color:var(--gold);background:#FFF8EA;box-shadow:0 0 0 3px rgba(194,154,91,.15)}

@@ -47,7 +47,7 @@
           <label style="display:flex;gap:6px"><input type="checkbox" name="groups[{{ $n }}][multiple]" value="1" @checked($g?->multiple)> {{ __('site.admin.multiple') }}</label>
           <label style="display:flex;gap:6px;align-items:center">{{ __('site.admin.max_qty') }} <input type="number" name="groups[{{ $n }}][max_qty]" min="0" max="50" value="{{ $g?->max_qty ?: '' }}" placeholder="0" style="width:70px"></label>
         </div>
-        <textarea name="groups[{{ $n }}][lines]" rows="4" placeholder="{{ __('site.admin.addon_lines_ph') }}" style="width:100%">{{ $g ? $g->addons->map(fn ($a) => $a->name_ar.' | '.$a->name_en.' | '.\App\Services\OrderService::money($a->price))->join("\n") : '' }}</textarea>
+        <textarea name="groups[{{ $n }}][lines]" rows="4" placeholder="{{ __('site.admin.addon_lines_ph') }}" style="width:100%">{{ $g ? $g->addons->map(fn ($a) => $a->name_ar.' | '.$a->name_en.' | '.\App\Services\OrderService::money($a->price).($a->max_plates ? ' | '.$a->max_plates : ''))->join("\n") : '' }}</textarea>
       </div>
     @endfor
   </div>

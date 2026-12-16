@@ -61,7 +61,7 @@ class OrderingTest extends TestCase
             'items' => [
                 ['item_id' => $lamb->id, 'quantity' => 2, 'price' => 1], // client price must be ignored
                 ['item_id' => $banquet->id, 'option_id' => $goat->id, 'quantity' => 1, 'addon_ids' => [
-                    $addon($banquet, 'Bukhari'), $addon($banquet, 'Zurbian'), $addon($banquet, 'Plate'), $addon($banquet, 'Plate'), $addon($banquet, 'Plate'),
+                    $addon($banquet, 'Bukhari'), $addon($banquet, 'Zurbian'), $addon($banquet, 'Joints'), $addon($banquet, 'Plate'), $addon($banquet, 'Plate'), $addon($banquet, 'Plate'),
                     $addon($banquet, 'Extra yogurt'), $addon($banquet, 'Extra chutney'), $addon($banquet, 'Extra chutney'),
                 ]],
             ],
@@ -96,7 +96,7 @@ class OrderingTest extends TestCase
         $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
         $banquet = Item::where('name_en', 'Mandi')->first();
         $groups = $banquet->addonGroups()->with('addons')->get();
-        $ids = [$groups->firstWhere('name_en', 'Rice type')->addons[0]->id, $groups->firstWhere('name_en', 'Number of plates')->addons[0]->id];
+        $ids = [$groups->firstWhere('name_en', 'Rice type')->addons[0]->id, $groups->firstWhere('name_en', 'Cut')->addons[0]->id, $groups->firstWhere('name_en', 'Number of plates')->addons[0]->id];
         $order = fn (?string $at, ?Item $item = null) => $this->postJson('/api/v1/orders', array_filter([
             'branch_id' => Branch::first()->id, 'customer_name' => 'T', 'customer_phone' => '0501234567',
             'fulfillment' => 'pickup', 'payment_method' => 'whatsapp', 'scheduled_at' => $at,
@@ -143,13 +143,26 @@ class OrderingTest extends TestCase
             'items' => [['item_id' => $banquet->id, 'option_id' => $banquet->options()->value('id'), 'quantity' => 1, 'addon_ids' => $ids]],
         ]);
 
-        $order([$plate])->assertStatus(422);                                           // no rice type
-        $order([$rice[0]->id])->assertStatus(422);                                     // no plates
-        $order([$rice[0]->id, ...array_fill(0, 9, $plate)])->assertStatus(422);       // more than 8 plates
-        $order([$rice[0]->id, $rice[0]->id, $plate])->assertStatus(422);               // a free choice can't be counted twice
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $cuts = $groups->firstWhere('name_en', 'Cut')->addons->keyBy('name_en');
+        $joints = $cuts['Joints']->id;
+        $order([$joints, $plate])->assertStatus(422);                                  // no rice type
+        $order([$rice[0]->id, $plate])->assertStatus(422);                             // no cut
+        $order([$rice[0]->id, $joints])->assertStatus(422);                            // no plates
+        $order([$rice[0]->id, $joints, ...array_fill(0, 6, $plate)])->assertStatus(422); // a whole lamb: 5 plates at most
+        $order([$rice[0]->id, $rice[0]->id, $joints, $plate])->assertStatus(422);      // a free choice can't be counted twice
+        $order([$rice[0]->id, $joints, $cuts['Awlaqi']->id, $plate])->assertStatus(422); // one cut only
         $foreign = $lamb->addonGroups()->with('addons')->first()->addons[0]->id;
-        $order([$rice[0]->id, $plate, $foreign])->assertStatus(422);                  // choice from another dish
-        $order([$rice[0]->id, ...array_fill(0, 8, $plate)])->assertCreated();
+        $order([$rice[0]->id, $joints, $plate, $foreign])->assertStatus(422);         // choice from another dish
+        $order([$rice[0]->id, $joints, ...array_fill(0, 5, $plate)])->assertCreated();
+        // the cut caps the plates: Mufattah on one plate, Arabic lengthwise on two, Awlaqi on four
+        $order([$rice[0]->id, $cuts['Mufattah (opened flat)']->id, $plate, $plate])->assertStatus(422);
+        $order([$rice[0]->id, $cuts['Mufattah (opened flat)']->id, $plate])->assertCreated();
+        $order([$rice[0]->id, $cuts['Arabic, lengthwise']->id, ...array_fill(0, 3, $plate)])->assertStatus(422);
+        $order([$rice[0]->id, $cuts['Arabic, lengthwise']->id, $plate, $plate])->assertCreated();
+        $order([$rice[0]->id, $cuts['Awlaqi']->id, ...array_fill(0, 5, $plate)])->assertStatus(422);
+        $order([$rice[0]->id, $cuts['Awlaqi']->id, ...array_fill(0, 4, $plate)])->assertCreated()
+            ->assertJsonFragment(['ar' => 'نوع الرز: مندي · نوع التقطيع: عولقي · عدد الصحون: 4']);
 
         // rice type is optional on a lamb plate
         $this->postJson('/api/v1/orders', [
