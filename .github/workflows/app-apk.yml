@@ -36,6 +36,8 @@ jobs:
       - run: flutter pub get
       - name: Build APK
         run: flutter build apk --release
+      - name: Build app bundle (AAB) for Google Play
+        run: flutter build appbundle --release
       - name: Name the file
         run: cp build/app/outputs/flutter-apk/app-release.apk "build/rabee-app-${GITHUB_SHA::7}.apk"
       - uses: actions/upload-artifact@v4
@@ -45,6 +47,8 @@ jobs:
       - name: Keep the APK on the claude/apk-builds branch
         run: |
           mkdir -p /tmp/apk && cp build/rabee-app-*.apk /tmp/apk/rabee-app-latest.apk
+          # Play bundle, still signed with the debug key: it is re-signed with the upload key before uploading
+          cp build/app/outputs/bundle/release/app-release.aab /tmp/apk/rabee-app-latest.aab
           cd /tmp/apk
           git init -q -b claude/apk-builds
           git config user.name "github-actions"
