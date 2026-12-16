@@ -176,6 +176,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         case 'pin':
           _pin = (p.lat!, p.lng!);
           _placeBy = 'map';
+          // start the address from the pin's district and street; the customer adds the villa or flat
+          if (_address.text.trim().isEmpty && p.label != null) _address.text = p.label!;
         case 'area':
           _area = p.areaId;
           _placeBy = 'area';

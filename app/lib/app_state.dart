@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:geocoding/geocoding.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -80,6 +82,29 @@ class AppState extends ChangeNotifier {
     };
     (await SharedPreferences.getInstance()).setString('place', jsonEncode(p.toJson()));
     await setBranch(id ?? branch);
+    if (p.kind == 'pin' && p.label == null) _nameThePin(p);
+  }
+
+  /// Look up the district and street of a map pin, so the top bar shows the customer's address.
+  Future<void> _nameThePin(DeliveryPlace p) async {
+    if (kIsWeb) return;
+    try {
+      final marks = await Geocoding(locale: Locale(lang)).placemarkFromCoordinates(p.lat!, p.lng!);
+      if (marks.isEmpty) return;
+      final m = marks.first;
+      // a plus code ("8GQ4+X2") is no help to the customer
+      bool useful(String? t) => t != null && t.trim().isNotEmpty && !t.contains('+');
+      final parts = <String>[];
+      for (final t in [m.subLocality, m.thoroughfare ?? m.street, if (m.subLocality == null || m.subLocality!.isEmpty) m.locality]) {
+        if (useful(t) && !parts.contains(t!.trim())) parts.add(t.trim());
+      }
+      if (parts.isEmpty || place != p) return;
+      place = DeliveryPlace.pin(p.lat!, p.lng!, parts.join(lang == 'ar' ? '، ' : ', '));
+      (await SharedPreferences.getInstance()).setString('place', jsonEncode(place!.toJson()));
+      notifyListeners();
+    } catch (_) {
+      // no map service on this phone: the bar falls back to the saved address
+    }
   }
 
   /// "Al Khalidiyah · Al Danah Branch" for the bar on top of the home and menu pages.
@@ -89,7 +114,8 @@ class AppState extends ChangeNotifier {
     if (p == null) return b;
     final where = switch (p.kind) {
       'area' => areas.where((a) => a.id == p.areaId).map((a) => a.name.of(l)).firstOrNull ?? '',
-      'pin' => l == 'ar' ? 'موقعي على الخريطة' : 'My map location',
+      'pin' => p.label ??
+          ((customer?.address ?? '').trim().isNotEmpty ? customer!.address!.trim() : (l == 'ar' ? 'موقعي على الخريطة' : 'My map location')),
       _ => l == 'ar' ? 'استلام من الفرع' : 'Pickup',
     };
     return b.isEmpty ? where : '$where · $b';
@@ -145,6 +171,8 @@ class AppState extends ChangeNotifier {
     if (savedPlace != null) {
       try {
         place = DeliveryPlace.fromJson(jsonDecode(savedPlace));
+        // a pin saved before addresses were looked up gets its name now
+        if (place!.kind == 'pin' && place!.label == null) _nameThePin(place!);
       } catch (_) {}
     }
     myOrders.addAll(prefs.getStringList('orders') ?? []);

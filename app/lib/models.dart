@@ -354,10 +354,12 @@ class DeliveryPlace {
   final double? lng;
   final int? areaId;
   final int? branchId;
-  const DeliveryPlace.pin(double this.lat, double this.lng) : kind = 'pin', areaId = null, branchId = null;
-  const DeliveryPlace.area(int this.areaId) : kind = 'area', lat = null, lng = null, branchId = null;
-  const DeliveryPlace.pickup(int this.branchId) : kind = 'pickup', lat = null, lng = null, areaId = null;
-  const DeliveryPlace._(this.kind, this.lat, this.lng, this.areaId, this.branchId);
+  /// The street and district of a map pin ("الشهامة الجديدة، شارع 12"), looked up from the phone's map service.
+  final String? label;
+  const DeliveryPlace.pin(double this.lat, double this.lng, [this.label]) : kind = 'pin', areaId = null, branchId = null;
+  const DeliveryPlace.area(int this.areaId) : kind = 'area', lat = null, lng = null, branchId = null, label = null;
+  const DeliveryPlace.pickup(int this.branchId) : kind = 'pickup', lat = null, lng = null, areaId = null, label = null;
+  const DeliveryPlace._(this.kind, this.lat, this.lng, this.areaId, this.branchId, [this.label]);
 
   factory DeliveryPlace.fromJson(Map j) => DeliveryPlace._(
         j['kind'] as String,
@@ -365,7 +367,8 @@ class DeliveryPlace {
         (j['lng'] as num?)?.toDouble(),
         (j['area_id'] as num?)?.toInt(),
         (j['branch_id'] as num?)?.toInt(),
+        j['label'] as String?,
       );
 
-  Map<String, dynamic> toJson() => {'kind': kind, 'lat': lat, 'lng': lng, 'area_id': areaId, 'branch_id': branchId};
+  Map<String, dynamic> toJson() => {'kind': kind, 'lat': lat, 'lng': lng, 'area_id': areaId, 'branch_id': branchId, 'label': label};
 }
