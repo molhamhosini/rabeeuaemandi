@@ -11,7 +11,7 @@ class ItemAddon extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['price' => 'decimal:2'];
+    protected $casts = ['price' => 'decimal:2', 'max_plates' => 'integer'];
 
     public function group() { return $this->belongsTo(ItemAddonGroup::class, 'item_addon_group_id'); }
 }

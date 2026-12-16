@@ -14,7 +14,8 @@
           'options' => $i->options->map(fn ($o) => ['id' => $o->id, 'name' => $o->tr('name'), 'price' => (float) $o->price])->values()->all(),
           'groups' => $i->addonGroups->filter(fn ($g) => $g->available()->isNotEmpty())->map(fn ($g) => [
               'id' => $g->id, 'name' => $g->tr('name'), 'multiple' => $g->multiple, 'required' => $g->required, 'max' => (int) $g->max_qty,
-              'addons' => $g->available()->map(fn ($a) => ['id' => $a->id, 'name' => $a->tr('name'), 'price' => (float) $a->price])->values()->all(),
+              'imgs' => \App\Support\ChoiceImages::plates((int) $g->max_qty),
+              'addons' => $g->available()->map(fn ($a) => ['id' => $a->id, 'name' => $a->tr('name'), 'price' => (float) $a->price, 'cap' => $a->max_plates ? (int) $a->max_plates : null])->values()->all(),
           ])->values()->all(),
       ];
   }

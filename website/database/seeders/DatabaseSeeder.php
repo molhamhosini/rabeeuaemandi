@@ -167,5 +167,7 @@ class DatabaseSeeder extends Seeder
         }
         // banquets and cooking service: number of plates (1 to 8 per lamb)
         \App\Support\PlateCounter::apply();
+        \App\Support\LambCut::apply();
+        \App\Support\ExtraRice::apply();
     }
 }

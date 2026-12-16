@@ -134,6 +134,9 @@
   // a paid extra in a multi-choice group is counted (2 chutney); free choices like rice are ticked
   // and a counter group (number of plates) counts every choice, up to the group max
   const counted = (g, a) => g.max > 0 || (g.multiple && a.price > 0);
+  // a plates counter with pictures (1 to 5 plates) is shown as picture choices
+  const pictured = g => g.max > 0 && g.addons.length === 1 && (g.imgs || []).length === g.max;
+  const platesName = n => n === 1 ? S.t.plates[0] : n === 2 ? S.t.plates[1] : S.t.plates[2].replace(':n', n);
   const startAt = (g, ai) => g.max > 0 && g.required && ai === 0 ? 1 : 0;
 
   function openOptions(item) {
@@ -146,7 +149,8 @@
         ${item.options.length ? `<div class="grp">${head(S.t.chooseOne, true)}
           ${item.options.map((o, i) => `<label class="opt"><span class="l"><input type="radio" name="opt" value="${i}" ${i === 0 ? 'checked' : ''}>${esc(o.name)}</span><span class="price">${money(o.price)} <small>${esc(S.aed)}</small></span></label>`).join('')}</div>` : ''}
         ${groups.map((g, gi) => `<div class="grp" data-g="${gi}">${head(g.name, g.required, g.multiple ? S.t.chooseMany : '')}
-          ${g.addons.map((a, ai) => counted(g, a)
+          ${pictured(g) ? `<div class="plates">${g.imgs.map((src, i) => `<label class="plate" data-n="${i + 1}"><input type="radio" name="p${gi}" value="${i + 1}" ${i === 0 ? 'checked' : ''}><img src="${esc(src)}" alt="" loading="lazy"><span>${esc(platesName(i + 1))}</span></label>`).join('')}</div>`
+          : g.addons.map((a, ai) => counted(g, a)
             ? `<div class="opt cnt${startAt(g, ai) ? ' on' : ''}" data-a="${gi}:${ai}" data-count="${startAt(g, ai)}"><span class="l">${esc(a.name)}${g.max > 0 ? ` <small style="color:var(--muted)">(1 - ${g.max})</small>` : ''} <span class="price">${plus(a.price)}</span></span><span class="qty"><button type="button" data-am aria-label="-">−</button><span data-n>${startAt(g, ai)}</span><button type="button" data-ap aria-label="+">+</button></span></div>`
             : `<label class="opt"><span class="l"><input type="${g.multiple ? 'checkbox' : 'radio'}" name="g${gi}" value="${ai}">${esc(a.name)}</span><span class="price">${plus(a.price)}</span></label>`).join('')}</div>`).join('')}
         <button class="btn btn-primary btn-block" data-confirm style="margin-top:8px"></button>
@@ -161,6 +165,8 @@
       let missing = null;
       groups.forEach((g, gi) => {
         const sel = $$(`input[name=g${gi}]:checked`, sheet).map(x => g.addons[+x.value]);
+        const pn = $(`input[name=p${gi}]:checked`, sheet);
+        if (pn) for (let n = +pn.value; n > 0; n--) sel.push(g.addons[0]);
         $$(`[data-a^="${gi}:"]`, sheet).forEach(r => {
           for (let n = +r.dataset.count || 0; n > 0; n--) sel.push(g.addons[+r.dataset.a.split(':')[1]]);
         });
@@ -169,7 +175,19 @@
       });
       return {option, addons, missing};
     };
+    // a lamb cut caps the plates: hide the counts above it and step down to the most allowed
+    const capPlates = () => {
+      const cap = Math.min(99, ...picked().addons.filter(a => a.cap).map(a => a.cap));
+      groups.forEach((g, gi) => {
+        if (!pictured(g)) return;
+        const boxes = $$('.plate', $(`.grp[data-g="${gi}"]`, sheet));
+        boxes.forEach(l => { l.hidden = +l.dataset.n > cap; });
+        const on = $(`input[name=p${gi}]:checked`, sheet);
+        if (on && +on.value > cap) $('input', boxes[Math.min(cap, boxes.length) - 1]).checked = true;
+      });
+    };
     const refresh = () => {
+      capPlates();
       const {option, addons, missing} = picked();
       const total = (option ? option.price : item.price) + addons.reduce((t, a) => t + a.price, 0);
       btn.innerHTML = `+ ${esc(S.t.add)} · ${money(total)} <small>${esc(S.aed)}</small>`;

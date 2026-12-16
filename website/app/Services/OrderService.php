@@ -304,6 +304,10 @@ class OrderService
             throw ValidationException::withMessages(['items' => __('site.bad_addon', ['item' => $item->name_ar])]);
         }
 
+        // a lamb cut caps the plates (Mufattah on 1 plate, joints up to 5)
+        $cap = $item->addonGroups->flatMap(fn ($g) => $g->addons)
+            ->filter(fn ($a) => $a->max_plates && $counts->has($a->id))->min('max_plates');
+
         $chosen = [];
         $extra = 0.0;
         $ar = [];
@@ -313,6 +317,9 @@ class OrderService
             // a counter group (e.g. number of plates, 1 to 8 per lamb)
             if ((int) $group->max_qty > 0 && $sel->sum(fn ($a) => $counts[$a->id]) > (int) $group->max_qty) {
                 throw ValidationException::withMessages(['items' => __('site.too_many', ['group' => $group->name_ar, 'max' => $group->max_qty, 'item' => $item->name_ar])]);
+            }
+            if ($cap && (int) $group->max_qty > 0 && $sel->sum(fn ($a) => $counts[$a->id]) > $cap) {
+                throw ValidationException::withMessages(['items' => __('site.too_many', ['group' => $group->name_ar, 'max' => $cap, 'item' => $item->name_ar])]);
             }
             if ($group->required && $sel->isEmpty() && $group->available()->isNotEmpty()) {
                 throw ValidationException::withMessages(['items' => __('site.choose_addon', ['group' => $group->name_ar, 'item' => $item->name_ar])]);

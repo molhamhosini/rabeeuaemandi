@@ -25,7 +25,9 @@ class PlateCounterTest extends TestCase
 
     private function lamb(): Item
     {
-        return Item::whereHas('addonGroups', fn ($q) => $q->where('name_en', PlateCounter::GROUP[1]))
+        // the cooking service keeps 1 to 8 plates (a whole lamb in banquets goes up to 5, see LambCutTest)
+        return Item::whereHas('category', fn ($q) => $q->where('slug', 'cooking-service'))
+            ->whereHas('addonGroups', fn ($q) => $q->where('name_en', PlateCounter::GROUP[1]))
             ->with('addonGroups.addons')->firstOrFail();
     }
 
@@ -71,7 +73,7 @@ class PlateCounterTest extends TestCase
         $item = $this->lamb();
         $this->order($item, $this->addonIds($item, 1))->assertCreated();
         $this->order($item, $this->addonIds($item, 8))->assertCreated()
-            ->assertJsonFragment(['ar' => 'نوع الرز: مندي · عدد الصحون: 8']);
+            ->assertJsonFragment(['ar' => 'عدد الصحون: 8']);
     }
 
     public function test_more_than_eight_plates_or_none_are_refused(): void

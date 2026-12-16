@@ -398,6 +398,54 @@ class _DishScreenState extends State<DishScreen> {
         ),
       );
 
+  /// Number of plates as picture choices; only the counts the chosen cut allows.
+  Widget _plates(AddonGroup g) {
+    final l = widget.lang;
+    final a = g.addons.first;
+    final n = counts[a.id] ?? 0;
+    String label(int k) => k == 1 ? tr('plate_1', l) : k == 2 ? tr('plate_2', l) : tr('plates_n', l).replaceAll('{n}', '$k');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: LayoutBuilder(builder: (context, box) {
+        final w = (box.maxWidth - 16) / 3;
+        return Wrap(spacing: 8, runSpacing: 8, children: [
+          for (var k = 1; k <= cap(g); k++)
+            SizedBox(
+              width: w,
+              child: Material(
+                color: k == n ? const Color(0xFFFFF8EA) : Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: k == n ? Brand.gold : Brand.line, width: k == n ? 2 : 1.5),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => setState(() {
+                    counts[a.id] = k;
+                    if (missing == g.id) missing = null;
+                  }),
+                  child: Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: Column(children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: AspectRatio(
+                          aspectRatio: 4 / 3,
+                          child: Image.network(g.countImages[k - 1], fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox()),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(label(k), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: k == n ? Brand.brown : null)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+        ]);
+      }),
+    );
+  }
+
   Widget _counter(AddonGroup g, Addon a) {
     final n = counts[a.id] ?? 0;
     final l = widget.lang;
@@ -477,6 +525,9 @@ class _DishScreenState extends State<DishScreen> {
               ],
               for (final g in item.addonGroups) ...[
                 _head(g.name.of(l), g.required, flagged: missing == g.id),
+                if (g.pictured)
+                  _plates(g)
+                else
                 for (final a in g.addons)
                   if (g.counted(a))
                     _counter(g, a)
