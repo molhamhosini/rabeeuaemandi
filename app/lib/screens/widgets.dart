@@ -604,12 +604,19 @@ class BranchPicker extends StatelessWidget {
               Icon(pickup ? Icons.storefront : Icons.location_on, color: Brand.gold2),
               const SizedBox(width: 8),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(tr(pickup ? 'pickup_from' : 'deliver_to', l), style: const TextStyle(fontSize: 12, color: Brand.muted)),
-                  Text(s.placeLabel(l), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.brown)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(tr(pickup ? 'pickup_from' : 'deliver_to', l), maxLines: 1, style: const TextStyle(fontSize: 12, color: Brand.muted, height: 1.4)),
+                  const SizedBox(height: 2),
+                  Text(s.placeLabel(l), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.brown, height: 1.4)),
                 ]),
               ),
-              Text(tr('change', l), style: const TextStyle(color: Brand.gold2, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 8),
+              // its own box, so a long address never runs under it
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: const Color(0xFFFFF8EA), borderRadius: BorderRadius.circular(999), border: Border.all(color: Brand.line)),
+                child: Text(tr('change', l), maxLines: 1, softWrap: false, style: const TextStyle(color: Brand.gold2, fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
             ]),
           ),
         ),
