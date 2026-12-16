@@ -12,9 +12,9 @@
           'free' => (bool) $i->free_delivery,
           'branches' => $i->branchList(),
           'options' => $i->options->map(fn ($o) => ['id' => $o->id, 'name' => $o->tr('name'), 'price' => (float) $o->price])->values()->all(),
-          'groups' => $i->addonGroups->map(fn ($g) => [
+          'groups' => $i->addonGroups->filter(fn ($g) => $g->available()->isNotEmpty())->map(fn ($g) => [
               'id' => $g->id, 'name' => $g->tr('name'), 'multiple' => $g->multiple, 'required' => $g->required, 'max' => (int) $g->max_qty,
-              'addons' => $g->addons->map(fn ($a) => ['id' => $a->id, 'name' => $a->tr('name'), 'price' => (float) $a->price])->values()->all(),
+              'addons' => $g->available()->map(fn ($a) => ['id' => $a->id, 'name' => $a->tr('name'), 'price' => (float) $a->price])->values()->all(),
           ])->values()->all(),
       ];
   }

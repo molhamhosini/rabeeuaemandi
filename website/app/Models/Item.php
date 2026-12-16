@@ -17,6 +17,13 @@ class Item extends Model
 
     public function options() { return $this->hasMany(ItemOption::class)->orderBy('sort'); }
 
+    protected static function booted(): void
+    {
+        // switching a rice dish on or off changes the rice choices in every meal
+        static::saved(fn () => ItemAddonGroup::forgetHiddenRice());
+        static::deleted(fn () => ItemAddonGroup::forgetHiddenRice());
+    }
+
     public function addonGroups() { return $this->hasMany(ItemAddonGroup::class)->orderBy('sort'); }
 
     /** The customer has something to pick before adding to the cart. */
@@ -66,7 +73,7 @@ class Item extends Model
                 'id' => $o->id, 'name' => ['ar' => $o->name_ar, 'en' => $o->name_en], 'price' => (float) $o->price,
                 'image' => $this->imageUrl(),
             ])->values(),
-            'addon_groups' => $this->addonGroups->map(fn ($g) => $g->toApi($this->imageUrl()))->values(),
+            'addon_groups' => $this->addonGroups->filter(fn ($g) => $g->available()->isNotEmpty())->map(fn ($g) => $g->toApi($this->imageUrl()))->values(),
             'lead_hours' => (int) $this->category?->lead_hours,
             // only these branches make it; empty = every branch
             'branch_ids' => $this->branchList(),
