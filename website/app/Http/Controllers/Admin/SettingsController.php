@@ -31,6 +31,8 @@ class SettingsController extends Controller
             'receipt' => self::receipt(),
             'loyalty' => \App\Services\LoyaltyService::points(),
             'first' => \App\Services\LoyaltyService::firstOrder(),
+            'review_phone' => ($p = Setting::get('review.phone')) ? '0'.substr($p, 3) : '',
+            'review_code_saved' => (bool) Setting::reviewCode(),
         ]);
     }
 
@@ -60,7 +62,13 @@ class SettingsController extends Controller
             'first_value' => 'nullable|numeric|min:0|max:10000',
             'first_max' => 'nullable|numeric|min:0|max:10000',
             'first_min' => 'nullable|numeric|min:0|max:100000',
+            'review_phone' => 'nullable|string|max:25',
+            'review_code' => 'nullable|digits:6',
         ]);
+        $reviewPhone = filled($data['review_phone'] ?? null) ? \App\Models\Customer::normalizePhone($data['review_phone']) : null;
+        if (filled($data['review_phone'] ?? null) && ! $reviewPhone) {
+            return back()->withErrors(['review_phone' => __('admin.set.review_bad_phone')])->withInput();
+        }
         if (($data['first_type'] ?? 'percent') === 'percent' && (float) ($data['first_value'] ?? 0) > 100) {
             return back()->withErrors(['first_value' => __('admin.set.percent_max')])->withInput();
         }
@@ -114,6 +122,15 @@ class SettingsController extends Controller
             Setting::put('first_order.value', (float) $data['first_value']);
             Setting::put('first_order.max', (float) ($data['first_max'] ?? 0));
             Setting::put('first_order.min_subtotal', (float) ($data['first_min'] ?? 0));
+        }
+
+        // Google Play review sign-in (an empty code box keeps the saved code)
+        if ($request->boolean('review_clear')) {
+            Setting::put('review.phone', null);
+            Setting::put('review.code', null);
+        } elseif ($request->has('review_phone')) {
+            Setting::put('review.phone', $reviewPhone);
+            if (filled($data['review_code'] ?? null)) Setting::put('review.code', \Illuminate\Support\Facades\Crypt::encryptString($data['review_code']));
         }
 
         return back()->with('ok', __('site.admin.saved'));

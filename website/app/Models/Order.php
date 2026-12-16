@@ -83,6 +83,12 @@ class Order extends Model
     /** Orders the kitchen should see: a card order only once Stripe has confirmed the payment. */
     public function scopeReady($q)
     {
-        return $q->where(fn ($w) => $w->where('payment_method', '!=', 'card')->orWhere('payment_status', 'paid'));
+        $q->where(fn ($w) => $w->where('payment_method', '!=', 'card')->orWhere('payment_status', 'paid'));
+        // orders placed by Google's reviewers (the review sign-in number) never reach the kitchen board
+        if ($p = Setting::reviewPhone()) {
+            $q->where(fn ($w) => $w->whereNull('customer_id')
+                ->orWhereNotIn('customer_id', Customer::where('phone', $p)->select('id')));
+        }
+        return $q;
     }
 }

@@ -36,7 +36,8 @@ class AuthController extends Controller
         }
 
         try {
-            $otp->send($phone, app()->getLocale());
+            // the Google Play review number signs in with the owner's fixed code: no SMS
+            if ($phone !== \App\Models\Setting::reviewPhone()) $otp->send($phone, app()->getLocale());
         } catch (OtpException) {
             throw ValidationException::withMessages(['phone' => __('site.auth.send_failed')]);
         }
@@ -54,7 +55,7 @@ class AuthController extends Controller
         $data = $request->validate(['code' => 'required|digits_between:4,8', 'device' => 'nullable|string|max:100']);
 
         $tries = 'otp-verify:'.$phone;
-        if (RateLimiter::tooManyAttempts($tries, (int) config('otp.max_attempts')) || ! $otp->verify($phone, $data['code'])) {
+        if (RateLimiter::tooManyAttempts($tries, (int) config('otp.max_attempts')) || ! $this->codeOk($otp, $phone, $data['code'])) {
             RateLimiter::hit($tries, 900);
             throw ValidationException::withMessages(['code' => __('site.auth.bad_code')]);
         }
@@ -64,6 +65,14 @@ class AuthController extends Controller
         $token = $customer->issueToken($data['device'] ?? $request->userAgent());
 
         return response()->json(['token' => $token, 'customer' => $customer->toApi(), 'is_new' => $customer->wasRecentlyCreated]);
+    }
+
+    private function codeOk(OtpSender $otp, string $phone, string $code): bool
+    {
+        if ($phone === \App\Models\Setting::reviewPhone()) {
+            return hash_equals((string) \App\Models\Setting::reviewCode(), $code);
+        }
+        return $otp->verify($phone, $code);
     }
 
     /** POST /auth/logout: ends this device's sign-in only. */
