@@ -17,6 +17,46 @@ class ItemAddonGroup extends Model
 
     public function addons() { return $this->hasMany(ItemAddon::class)->orderBy('sort'); }
 
+    private static ?array $hiddenRice = null;
+
+    /**
+     * Rice types the owner switched off: a rice dish in the rice section ("أرز مندي") that is hidden
+     * also hides the matching "نوع الرز" choice ("مندي") in every meal.
+     */
+    public static function hiddenRice(): array
+    {
+        if (static::$hiddenRice === null) {
+            static::$hiddenRice = Item::where('is_active', false)
+                ->whereHas('category', fn ($q) => $q->where('slug', 'rice'))
+                ->pluck('name_ar')->map(fn ($n) => static::riceName($n))->filter()->values()->all();
+        }
+        return static::$hiddenRice;
+    }
+
+    public static function forgetHiddenRice(): void
+    {
+        static::$hiddenRice = null;
+    }
+
+    /** "أرز مندي" / "رز مندي" -> "مندي" */
+    public static function riceName(string $name): string
+    {
+        return trim(preg_replace('/^\s*(أرز|ارز|رز)\s+/u', '', $name));
+    }
+
+    /** A rice-type group ("نوع الرز"), where switched-off rice types are left out. */
+    public function isRiceType(): bool
+    {
+        return str_contains($this->name_ar, 'نوع الرز') || str_contains($this->name_ar, 'نوع الأرز');
+    }
+
+    /** The choices customers can pick now. */
+    public function available()
+    {
+        if (! $this->isRiceType() || ! static::hiddenRice()) return $this->addons;
+        return $this->addons->reject(fn ($a) => in_array(static::riceName($a->name_ar), static::hiddenRice(), true))->values();
+    }
+
     public function toApi(?string $dishImage = null): array
     {
         return [
@@ -25,7 +65,7 @@ class ItemAddonGroup extends Model
             'multiple' => $this->multiple,
             'max_qty' => (int) $this->max_qty, // above 0: a counter, e.g. 1 to 8 plates
             'required' => $this->required,
-            'addons' => $this->addons->map(fn ($a) => [
+            'addons' => $this->available()->map(fn ($a) => [
                 'id' => $a->id, 'name' => ['ar' => $a->name_ar, 'en' => $a->name_en], 'price' => (float) $a->price,
                 'image' => \App\Support\ChoiceImages::addon($a->name_ar, $dishImage, (int) $this->max_qty > 0),
             ])->values(),

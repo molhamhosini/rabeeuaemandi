@@ -291,7 +291,8 @@ class OrderService
     {
         // an id may repeat: "two extra chutney" arrives as the chutney id twice
         $counts = collect($ids)->map(fn ($v) => (int) $v)->countBy();
-        $valid = $item->addonGroups->flatMap->addons->pluck('id');
+        // a rice type the owner switched off can't be picked
+        $valid = $item->addonGroups->flatMap(fn ($g) => $g->available())->pluck('id');
         if ($counts->keys()->diff($valid)->isNotEmpty()) {
             throw ValidationException::withMessages(['items' => __('site.bad_addon', ['item' => $item->name_ar])]);
         }
@@ -306,7 +307,7 @@ class OrderService
             if ((int) $group->max_qty > 0 && $sel->sum(fn ($a) => $counts[$a->id]) > (int) $group->max_qty) {
                 throw ValidationException::withMessages(['items' => __('site.too_many', ['group' => $group->name_ar, 'max' => $group->max_qty, 'item' => $item->name_ar])]);
             }
-            if ($group->required && $sel->isEmpty()) {
+            if ($group->required && $sel->isEmpty() && $group->available()->isNotEmpty()) {
                 throw ValidationException::withMessages(['items' => __('site.choose_addon', ['group' => $group->name_ar, 'item' => $item->name_ar])]);
             }
             if (! $group->multiple && $sel->count() > 1) {
