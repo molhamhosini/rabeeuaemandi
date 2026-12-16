@@ -211,4 +211,40 @@ class CustomerAuthTest extends TestCase
         $this->assertFalse($old->fresh()->is_active);
         $this->get(route('admin.areas'))->assertOk()->assertSee('مدينة الرياض');
     }
+
+    public function test_the_google_play_review_number_signs_in_with_the_owner_code(): void
+    {
+        config(['otp.test_code' => null, 'otp.driver' => 'msg91']);
+        Http::fake(); // no SMS must be sent for the review number
+        $owner = \App\Models\User::where('is_admin', true)->whereNull('branch_id')->first();
+        $settings = $this->actingAs($owner)->get('/admin/settings')->assertOk()->assertSee('Google Play');
+        $form = ['open' => '12:00', 'last' => '23:30', 'meal_minutes' => 30, 'book_days' => 30, 'pay' => ['whatsapp' => 1], 'paper' => 80];
+        $this->put('/admin/settings', $form + ['review_phone' => '02 641 0888', 'review_code' => '482913'])->assertSessionHasErrors('review_phone');
+        $this->put('/admin/settings', $form + ['review_phone' => '055 000 0001', 'review_code' => '482913'])->assertSessionHasNoErrors();
+        $this->assertSame('971550000001', \App\Models\Setting::reviewPhone());
+        // saving again with an empty code keeps it
+        $this->put('/admin/settings', $form + ['review_phone' => '055 000 0001', 'review_code' => ''])->assertSessionHasNoErrors();
+        $this->assertSame('482913', \App\Models\Setting::reviewCode());
+
+        $this->postJson('/api/v1/auth/otp', ['phone' => '0550000001'])->assertOk();
+        Http::assertNothingSent();
+        $this->postJson('/api/v1/auth/verify', ['phone' => '0550000001', 'code' => '111111'])->assertStatus(422);
+        $token = $this->postJson('/api/v1/auth/verify', ['phone' => '0550000001', 'code' => '482913'])->assertOk()->json('token');
+        $this->assertNotEmpty($token);
+
+        // the review customer's orders stay off the kitchen board
+        $c = Customer::where('phone', '971550000001')->first();
+        $item = Item::whereDoesntHave('addonGroups', fn ($q) => $q->where('required', true))->whereDoesntHave('options')
+            ->whereHas('category', fn ($q) => $q->where('slug', 'lamb'))->firstOrFail();
+        $code = $this->postJson('/api/v1/orders', [
+            'branch_id' => Branch::first()->id, 'customer_name' => 'Google Review', 'customer_phone' => '0550000001',
+            'fulfillment' => 'pickup', 'payment_method' => 'whatsapp', 'items' => [['item_id' => $item->id, 'quantity' => 1]],
+        ])->assertCreated()->json('order.code');
+        $o = \App\Models\Order::where('code', $code)->firstOrFail();
+        $o->update(['customer_id' => $c->id]);
+        $this->assertFalse(\App\Models\Order::ready()->whereKey($o->id)->exists());
+
+        $this->put('/admin/settings', $form + ['review_clear' => 1])->assertSessionHasNoErrors();
+        $this->assertNull(\App\Models\Setting::reviewPhone());
+    }
 }

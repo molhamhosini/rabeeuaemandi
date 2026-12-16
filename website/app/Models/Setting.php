@@ -61,6 +61,27 @@ class Setting extends Model
         return $branchId !== null && (bool) static::get('orders_paused.'.$branchId, false);
     }
 
+    /**
+     * Google Play review account: one phone number that signs in with a fixed code the owner sets
+     * in Admin > Settings (Google's reviewers can't receive our SMS). Its orders stay off the kitchen board.
+     */
+    public static function reviewPhone(): ?string
+    {
+        $p = static::get('review.phone');
+        return is_string($p) && $p !== '' && static::reviewCode() ? $p : null;
+    }
+
+    public static function reviewCode(): ?string
+    {
+        $v = static::get('review.code');
+        if (! is_string($v) || $v === '') return null;
+        try {
+            return \Illuminate\Support\Facades\Crypt::decryptString($v);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     /** Stripe keys the owner enters in Admin > Settings. Secret ones are stored encrypted with APP_KEY. */
     public const STRIPE = ['key' => false, 'secret' => true, 'webhook_secret' => true];
 

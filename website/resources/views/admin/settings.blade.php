@@ -120,6 +120,19 @@
     @endif
   </div>
 
+  <div class="card set-sec" id="review">
+    <h3>{{ __('admin.set.review') }}</h3>
+    <p class="sub">{{ __('admin.set.review_sub') }}</p>
+    <div class="two">
+      <div class="field"><label>{{ __('admin.set.review_phone') }}</label><input name="review_phone" maxlength="25" value="{{ old('review_phone', $review_phone) }}" dir="ltr" placeholder="05X XXX XXXX" autocomplete="off"></div>
+      <div class="field"><label>{{ __('admin.set.review_code') }}</label><input type="password" name="review_code" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="new-password"
+        placeholder="{{ $review_code_saved ? '••••••' : '123456' }}"><small style="color:var(--muted)">{{ $review_code_saved ? __('admin.set.review_code_saved') : __('admin.set.review_code_hint') }}</small></div>
+    </div>
+    @if($review_phone)
+      <label style="display:flex;gap:6px;align-items:center;color:#9B2A1E"><input type="checkbox" name="review_clear" value="1"> {{ __('admin.set.review_clear') }}</label>
+    @endif
+  </div>
+
   <button class="btn btn-primary">{{ __('site.admin.save') }}</button>
 </form>
 @endsection
