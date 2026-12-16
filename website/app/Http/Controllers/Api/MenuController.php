@@ -54,6 +54,8 @@ class MenuController extends Controller
             'whatsapp' => $b->whatsapp,
             'map_url' => $b->map_url,
             'delivery_fee' => (float) $b->delivery_fee,
+            // false while the branch has stopped delivering meals (pickup still works; banquets still deliver)
+            'meal_delivery' => ! \App\Models\Setting::deliveryOff($b->id),
             'location' => $b->lat !== null ? ['lat' => (float) $b->lat, 'lng' => (float) $b->lng] : null,
             // the areas this branch delivers to
             'areas' => $b->areas->map(fn ($a) => ['id' => $a->id, 'name' => ['ar' => $a->name_ar, 'en' => $a->name_en],

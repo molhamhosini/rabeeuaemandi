@@ -127,6 +127,12 @@ class AppState extends ChangeNotifier {
   /// How many of a dish (any choices) are in the cart.
   int inCart(MenuItem item) => cart.where((l) => l.item.id == item.id).fold(0, (t, l) => t + l.qty);
 
+  /// The cart holds a meal (anything but a banquet or the cooking service), which a branch can stop delivering.
+  bool get cartHasMeal {
+    final big = categories.where((c) => c.slug == 'banquets' || c.slug == 'cooking-service').map((c) => c.id).toSet();
+    return cart.any((x) => !big.contains(x.item.categoryId));
+  }
+
   List<MenuItem> get featured => categories.expand((c) => c.items).where((i) => i.featured && i.availableAt(branch)).toList();
   int get count => cart.fold(0, (a, l) => a + l.qty);
   double get subtotal => cart.fold(0.0, (a, l) => a + l.total);

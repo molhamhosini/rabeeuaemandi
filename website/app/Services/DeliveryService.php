@@ -38,10 +38,13 @@ class DeliveryService
         return [
             'free_meals' => $rules['free_meals'],
             'sides' => $rules['side_categories'],
+            // banquets and the cooking service still deliver when a branch stops meal delivery
+            'big' => Category::whereIn('slug', \App\Services\OrderService::ONLINE_ALWAYS)->pluck('id')->all(),
             'branches' => Branch::active()->with(['areas' => fn ($q) => $q->where('is_active', true)->orderBy('sort')->orderBy('id')])->get()
                 ->map(fn (Branch $b) => [
                     'id' => $b->id,
                     'fee' => self::areaFee($b, null),
+                    'off' => \App\Models\Setting::deliveryOff($b->id),
                     'areas' => $b->areas->map(fn (Area $a) => ['id' => $a->id, 'name' => $a->tr('name'), 'fee' => self::areaFee($b, $a)])->values()->all(),
                 ])->all(),
         ];

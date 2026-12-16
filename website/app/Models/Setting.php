@@ -82,6 +82,12 @@ class Setting extends Model
         }
     }
 
+    /** A branch stopped delivering meals for now (pickup, banquets and cooking service still go on). */
+    public static function deliveryOff(?int $branchId): bool
+    {
+        return $branchId !== null && (bool) static::get('delivery_off.'.$branchId, false);
+    }
+
     /** Stripe keys the owner enters in Admin > Settings. Secret ones are stored encrypted with APP_KEY. */
     public const STRIPE = ['key' => false, 'secret' => true, 'webhook_secret' => true];
 

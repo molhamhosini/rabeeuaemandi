@@ -77,6 +77,17 @@
           <span class="dot"></span><span>{{ $paused ? __('admin.paused') : __('admin.taking') }}</span>
         </button>
       </form>
+      {{-- meal delivery per branch: a branch account sees its own, the owner one per branch --}}
+      @foreach($owner ? \App\Models\Branch::active()->get() : \App\Models\Branch::whereKey($me->branch_id)->get() as $db)
+        @php($dOff = \App\Models\Setting::deliveryOff($db->id))
+        <form method="post" action="{{ route('admin.delivery') }}" style="margin:0">@csrf
+          <input type="hidden" name="branch_id" value="{{ $db->id }}"><input type="hidden" name="off" value="{{ $dOff ? 0 : 1 }}">
+          <button class="pill-btn {{ $dOff ? 'off' : 'live' }}" data-delivery-toggle title="{{ $dOff ? __('admin.delivery_resume') : __('admin.delivery_stop') }}"
+            onclick="return {{ $dOff ? 'true' : 'confirm('.e(json_encode(__('admin.delivery_confirm', ['branch' => $db->tr('name')]))).')' }}">
+            {!! $svg('truck') !!}<span style="white-space:nowrap">@if($owner){{ __('admin.delivery_short', ['branch' => preg_replace('/^(فرع|Branch)\s+/u', '', $db->tr('name'))]) }}: {{ $dOff ? __('admin.delivery_short_off') : __('admin.delivery_short_on') }}@else{{ $dOff ? __('admin.delivery_is_off') : __('admin.delivery_is_on') }}@endif</span>
+          </button>
+        </form>
+      @endforeach
       @endif
     </header>
     <main class="content">

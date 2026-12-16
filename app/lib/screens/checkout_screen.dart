@@ -200,6 +200,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final missing = s.cart.where((c) => !c.item.availableAt(_branch)).map((c) => c.item.name.of(l)).toSet().toList();
     final blocked = !s.config.takingOrders || missing.isNotEmpty || _payment == null;
     String? req(String? v) => (v == null || v.trim().isEmpty) ? tr('required', l) : null;
+    // the branch stopped delivering meals: pickup only (banquets and the cooking service still deliver)
+    final noDelivery = s.cartHasMeal && !(s.branches.where((b) => b.id == _branch).firstOrNull?.mealDelivery ?? true);
+    if (noDelivery) _fulfillment = 'pickup';
     final del = _delivery(s);
     final delSub = del.free
         ? tr('free_delivery', l)
@@ -235,10 +238,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ]),
           _Card(title: tr('fulfillment', l), children: [
             Row(children: [
-              Expanded(child: _Choice(selected: _fulfillment == 'delivery', title: tr('deliver', l), subtitle: delSub, onTap: () => setState(() => _fulfillment = 'delivery'))),
+              Expanded(child: _Choice(selected: _fulfillment == 'delivery', enabled: !noDelivery, title: tr('deliver', l), subtitle: delSub,
+                  onTap: () { if (!noDelivery) setState(() => _fulfillment = 'delivery'); })),
               const SizedBox(width: 10),
               Expanded(child: _Choice(selected: _fulfillment == 'pickup', title: tr('pickup', l), subtitle: '', onTap: () => setState(() => _fulfillment = 'pickup'))),
             ]),
+            if (noDelivery)
+              Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('delivery_off_note', l), style: const TextStyle(color: Brand.red, fontWeight: FontWeight.w700))),
             if (_fulfillment == 'delivery' && del.left > 0 && del.base > 0)
               Container(
                 margin: const EdgeInsets.only(top: 8),

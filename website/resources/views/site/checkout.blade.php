@@ -21,6 +21,7 @@
           <label><input type="radio" name="fulfillment" value="delivery" checked><span><b>{{ __('site.checkout.delivery') }}</b><small>{{ $anyFee ? __('site.delivery_to_door') : __('site.free_delivery') }}</small></span></label>
           <label><input type="radio" name="fulfillment" value="pickup"><span><b>{{ __('site.checkout.pickup') }}</b><small>{{ __('site.order.payments.unpaid') }}</small></span></label>
         </div>
+        <p class="paused-note" data-delivery-off hidden style="margin:-6px 0 14px">{{ __('site.delivery_off_note') }}</p>
         <div class="field"><label for="n">{{ __('site.checkout.name') }}</label><input id="n" name="customer_name" autocomplete="name" required></div>
         <div class="field"><label for="p">{{ __('site.checkout.phone') }}</label><input id="p" name="customer_phone" type="tel" inputmode="tel" dir="ltr" placeholder="05X XXX XXXX" autocomplete="tel" required></div>
         <div class="field" hidden><label for="ar">{{ __('site.checkout.area') }}</label><select id="ar" name="area_id" data-ph="{{ __('site.checkout.area_ph') }}" data-req="{{ __('site.area_required_web') }}"></select></div>
