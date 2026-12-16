@@ -93,6 +93,7 @@ const Map<String, Map<String, String>> _s = {
   'goes_well': {'ar': 'أضف إلى طلبك', 'en': 'Add to your order'},
   'policies': {'ar': 'الشروط والسياسات', 'en': 'Terms and policies'},
   'terms': {'ar': 'الشروط والأحكام', 'en': 'Terms and conditions'},
+  'delivery_off_note': {'ar': 'توصيل الوجبات من هذا الفرع متوقف الآن، ويمكنك الاستلام من الفرع أو اختيار الفرع الآخر.', 'en': 'Meal delivery from this branch is stopped right now. You can pick up, or choose the other branch.'},
   'privacy_policy': {'ar': 'سياسة الخصوصية', 'en': 'Privacy policy'},
   'refund_policy': {'ar': 'سياسة الإلغاء والاسترجاع', 'en': 'Cancellation and refund policy'},
   'payment_policy': {'ar': 'سياسة الدفع', 'en': 'Payment policy'},

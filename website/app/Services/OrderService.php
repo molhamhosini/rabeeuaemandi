@@ -189,6 +189,7 @@ class OrderService
             $freeDish = false; // a dish the owner marked free delivery
             $meals = 0; // main dishes, for the free-delivery rule
             $countedMeals = 0; // lamb and fish meals
+            $hasMeal = false; // anything but a banquet or the cooking service
             foreach ($data['items'] as $row) {
                 $item = Item::with('options', 'addonGroups.addons', 'category')->where('is_active', true)->findOrFail($row['item_id']);
                 if (! $item->availableAt($branch->id)) {
@@ -199,6 +200,7 @@ class OrderService
                 $freeDish = $freeDish || (bool) $item->free_delivery;
                 if (! in_array($slug, DeliveryService::SIDES, true)) $meals += (int) $row['quantity'];
                 $bigOrder = $bigOrder || in_array($slug, self::ONLINE_ALWAYS, true);
+                $hasMeal = $hasMeal || ! in_array($slug, self::ONLINE_ALWAYS, true);
                 if (in_array($slug, self::ONLINE_COUNTED, true)) $countedMeals += (int) $row['quantity'];
                 $option = null;
                 if ($item->options->isNotEmpty()) {
@@ -228,6 +230,11 @@ class OrderService
                     'quantity' => $qty,
                     'line_total' => $unit * $qty,
                 ];
+            }
+
+            // the branch stopped delivering meals for now (banquets and the cooking service still deliver)
+            if ($data['fulfillment'] === 'delivery' && $hasMeal && \App\Models\Setting::deliveryOff($branch->id)) {
+                throw ValidationException::withMessages(['fulfillment' => __('site.delivery_off', ['branch' => $branch->tr('name')])]);
             }
 
             // the owner's rule: banquets, cooking service, or more than N lamb/fish meals are paid online only

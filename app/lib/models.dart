@@ -151,7 +151,9 @@ class Branch {
   final (double, double)? location;
   /// The areas this branch delivers to.
   final List<Area> areas;
-  Branch(this.id, this.name, this.address, this.phones, this.whatsapp, this.mapUrl, this.deliveryFee, [this.location, this.areas = const []]);
+  /// False while the branch has stopped delivering meals (pickup still works; banquets still deliver).
+  final bool mealDelivery;
+  Branch(this.id, this.name, this.address, this.phones, this.whatsapp, this.mapUrl, this.deliveryFee, [this.location, this.areas = const [], this.mealDelivery = true]);
 
   factory Branch.fromJson(Map<String, dynamic> j) => Branch(
         j['id'] as int,
@@ -164,6 +166,7 @@ class Branch {
         j['location'] is Map ? ((j['location']['lat'] as num).toDouble(), (j['location']['lng'] as num).toDouble()) : null,
         ((j['areas'] as List?) ?? []).map((a) => Area((a['id'] as num).toInt(), L10nText.fromJson(a['name']), (j['id'] as num).toInt(),
             (a['delivery_fee'] as num?)?.toDouble() ?? (j['delivery_fee'] as num?)?.toDouble() ?? 0)).toList(),
+        j['meal_delivery'] != false,
       );
 }
 

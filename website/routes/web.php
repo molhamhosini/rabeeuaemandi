@@ -26,6 +26,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('poll', [Admin\DashboardController::class, 'poll'])->name('poll');
         Route::get('board', [Admin\OrderController::class, 'board'])->name('board');
         Route::post('pause', [Admin\OrderController::class, 'pause'])->middleware('owner:pause')->name('pause');
+        Route::post('delivery', [Admin\OrderController::class, 'delivery'])->middleware('owner:pause')->name('delivery');
         Route::get('orders', [Admin\OrderController::class, 'index'])->middleware('owner:history')->name('orders');
         Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
         Route::get('orders/{order}/ticket', [Admin\OrderController::class, 'ticket'])->name('orders.ticket');

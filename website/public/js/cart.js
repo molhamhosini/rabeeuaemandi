@@ -246,6 +246,15 @@
       if (b.areas.some(a => String(a.id) === keep)) areaSel.value = keep;
       else if (saved && b.areas.some(a => String(a.id) === saved)) areaSel.value = saved;
       areaCount = b.areas.length;
+      // the branch stopped meal delivery: only pickup, unless the cart holds only banquets / cooking service
+      const del = $('input[name=fulfillment][value=delivery]', form), offNote = $('[data-delivery-off]', form);
+      const off = !!b.off && cart.some(l => !(D.big || []).includes(l.cat));
+      if (del) {
+        del.disabled = off;
+        del.closest('label').classList.toggle('disabled', off);
+        if (off && del.checked) { $('input[name=fulfillment][value=pickup]', form).checked = true; addr.hidden = true; }
+      }
+      if (offNote) offNote.hidden = !off;
       showArea();
     };
     fillAreas();

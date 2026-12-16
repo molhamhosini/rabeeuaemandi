@@ -114,6 +114,15 @@ class OrderController extends Controller
         abort_unless(request()->user()->canSee($order), 403);
     }
 
+    /** Stop or restart meal delivery: a branch account for its own branch, the owner for the branch it picks. */
+    public function delivery(Request $request)
+    {
+        $branch = auth()->user()->branch_id ?? (int) $request->validate(['branch_id' => 'required|integer|exists:branches,id'])['branch_id'];
+        Setting::put('delivery_off.'.$branch, $request->boolean('off'));
+        $name = \App\Models\Branch::find($branch)?->tr('name');
+        return back()->with('ok', __($request->boolean('off') ? 'admin.delivery_off_on' : 'admin.delivery_off_off', ['branch' => $name]));
+    }
+
     /** Pause or resume taking new orders: the owner pauses everything, a branch account only its branch. */
     public function pause(Request $request)
     {
