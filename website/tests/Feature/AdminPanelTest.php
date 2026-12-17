@@ -146,4 +146,30 @@ class AdminPanelTest extends TestCase
         $this->assertStringContainsString('images/menu/plates-1.webp', $groups['Number of plates']['count_images'][0]);
         foreach (glob(public_path('uploads/{choice,plates}-*'), GLOB_BRACE) as $f) @unlink($f);
     }
+
+    public function test_hide_a_dish_for_today_only_and_delete_a_dish(): void
+    {
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-17 13:50', 'Asia/Dubai'));
+        $item = Item::where('name_en', 'Mandi Lamb')->first();
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $order = $this->postJson('/api/v1/orders', $this->order())->assertCreated()->json('order.code');
+        $this->actingAs($this->admin())->patch("/admin/items/{$item->id}/hide-today")->assertRedirect();
+        $this->assertFalse($item->fresh()->is_active);
+        $this->get('/admin/menu')->assertSee('مخفي اليوم');
+        $ids = fn () => collect($this->getJson('/api/v1/menu')->assertOk()->json())->flatMap(fn ($c) => $c['items'])->pluck('id');
+        $this->assertNotContains($item->id, $ids());
+
+        // still hidden late tonight, back after midnight in Abu Dhabi
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-17 23:59', 'Asia/Dubai'));
+        $this->assertNotContains($item->id, $ids());
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-18 00:01', 'Asia/Dubai'));
+        $this->assertContains($item->id, $ids());
+        $this->assertTrue($item->fresh()->is_active);
+        $this->assertNull($item->fresh()->hidden_until);
+
+        // deleting keeps past orders
+        $this->actingAs($this->admin())->delete("/admin/items/{$item->id}")->assertRedirect('/admin/menu');
+        $this->assertNull(Item::find($item->id));
+        $this->assertNotNull(Order::where('code', $order)->first()->items()->first());
+    }
 }

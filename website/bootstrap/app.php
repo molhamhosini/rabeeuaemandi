@@ -14,8 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
-        $middleware->web(append: [\App\Http\Middleware\SetLocale::class]);
-        $middleware->api(append: [\App\Http\Middleware\SetLocale::class]);
+        $middleware->web(append: [\App\Http\Middleware\SetLocale::class, \App\Http\Middleware\BringBackHiddenDishes::class]);
+        $middleware->api(append: [\App\Http\Middleware\SetLocale::class, \App\Http\Middleware\BringBackHiddenDishes::class]);
         $middleware->alias(['admin' => \App\Http\Middleware\AdminOnly::class, 'owner' => \App\Http\Middleware\OwnerOnly::class, 'customer' => \App\Http\Middleware\CustomerAuth::class]);
         $middleware->validateCsrfTokens(except: ['stripe/webhook']);
         $middleware->redirectGuestsTo(fn () => route('admin.login'));

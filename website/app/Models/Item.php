@@ -11,7 +11,7 @@ class Item extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['is_active' => 'boolean', 'is_featured' => 'boolean', 'free_delivery' => 'boolean', 'price' => 'decimal:2', 'branch_ids' => 'array'];
+    protected $casts = ['is_active' => 'boolean', 'is_featured' => 'boolean', 'free_delivery' => 'boolean', 'price' => 'decimal:2', 'branch_ids' => 'array', 'hidden_until' => 'datetime'];
 
     public function category() { return $this->belongsTo(Category::class); }
 
@@ -22,6 +22,24 @@ class Item extends Model
         // switching a rice dish on or off changes the rice choices in every meal
         static::saved(fn () => ItemAddonGroup::forgetHiddenRice());
         static::deleted(fn () => ItemAddonGroup::forgetHiddenRice());
+    }
+
+    /** Dishes hidden for today only come back once their time is up (checked at the start of each request). */
+    public static function bringBackHidden(): void
+    {
+        try {
+            $n = static::where('is_active', false)->whereNotNull('hidden_until')->where('hidden_until', '<=', now())
+                ->update(['is_active' => true, 'hidden_until' => null]);
+            if ($n) ItemAddonGroup::forgetHiddenRice();
+        } catch (\Throwable) {
+            // column not migrated yet
+        }
+    }
+
+    /** Midnight tonight in Abu Dhabi: when a dish hidden for today shows again. */
+    public static function endOfToday(): \Illuminate\Support\Carbon
+    {
+        return now('Asia/Dubai')->addDay()->startOfDay()->utc();
     }
 
     public function addonGroups() { return $this->hasMany(ItemAddonGroup::class)->orderBy('sort'); }
