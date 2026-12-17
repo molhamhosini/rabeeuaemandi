@@ -31,6 +31,7 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
+        \App\Services\OrderService::refreshStripePayment($order);
         return $order->load('items', 'branch')->toApi();
     }
 }

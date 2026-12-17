@@ -80,6 +80,7 @@ class OrderController extends Controller
     public function show(Order $order)
     {
         $this->guard($order);
+        OrderService::refreshStripePayment($order);
         return view('admin.order', ['order' => $order->load('items', 'branch')]);
     }
 

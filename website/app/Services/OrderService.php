@@ -445,6 +445,53 @@ class OrderService
         return $code;
     }
 
+    /** A Stripe Checkout session paid in full, in the right currency, for this very order. */
+    public static function stripeSessionMatches(array $session, Order $order): bool
+    {
+        return (int) ($session['amount_total'] ?? -1) === (int) round($order->total * 100)
+            && strtolower((string) ($session['currency'] ?? '')) === strtolower(config('services.stripe.currency', 'aed'))
+            && ($session['metadata']['order_code'] ?? $session['client_reference_id'] ?? null) === $order->code;
+    }
+
+    /** Mark the order paid from a Stripe session that says so (sent to the kitchen as confirmed). */
+    public static function markStripePaid(Order $order, array $session): bool
+    {
+        if ($order->payment_status === 'paid') return true;
+        if (($session['payment_status'] ?? '') !== 'paid' || ! self::stripeSessionMatches($session, $order)) return false;
+        // it stays "new" so it rings on the board and the kitchen accepts it like any other order
+        $order->update(['payment_status' => 'paid']);
+        return true;
+    }
+
+    /** Card orders of the last two hours still waiting for Stripe's word (checked at most every 30 s each). */
+    public static function refreshPendingCardOrders(): void
+    {
+        $pending = Order::where('payment_method', 'card')->where('payment_status', 'pending')->whereNotNull('stripe_session_id')
+            ->where('created_at', '>=', now()->subHours(2))->whereNotIn('status', ['cancelled'])->latest('id')->limit(3)->get();
+        foreach ($pending as $o) {
+            if (\Illuminate\Support\Facades\Cache::add('stripe-check-'.$o->id, 1, 30)) self::refreshStripePayment($o);
+        }
+    }
+
+    /**
+     * Ask Stripe whether a card order was paid, for when the webhook has not arrived
+     * (the customer comes back from the payment page, or the app refreshes the order).
+     */
+    public static function refreshStripePayment(Order $order): void
+    {
+        if ($order->payment_method !== 'card' || $order->payment_status === 'paid' || ! $order->stripe_session_id) return;
+        if (! filled(config('services.stripe.secret'))) return;
+        try {
+            $session = Http::withToken(config('services.stripe.secret'))->timeout(8)
+                ->get('https://api.stripe.com/v1/checkout/sessions/'.$order->stripe_session_id)->throw()->json();
+            if (! self::markStripePaid($order, $session) && ($session['payment_status'] ?? '') === 'paid') {
+                \Log::warning('Stripe amount mismatch', ['order' => $order->code, 'amount' => $session['amount_total'] ?? null, 'total' => $order->total]);
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Stripe check failed', ['order' => $order->code, 'error' => $e->getMessage()]);
+        }
+    }
+
     /** Verify a Stripe webhook signature (Stripe-Signature: t=...,v1=...). */
     public static function verifyStripeSignature(string $payload, ?string $header, string $secret, int $tolerance = 300): bool
     {

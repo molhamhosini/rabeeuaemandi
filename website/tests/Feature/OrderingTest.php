@@ -208,7 +208,9 @@ class OrderingTest extends TestCase
         $send('checkout.session.completed', $paid)->assertOk();
         $order->refresh();
         $this->assertSame('paid', $order->payment_status);
-        $this->assertSame('confirmed', $order->status);
+        // it rings on the board as a new order for the kitchen to accept
+        $this->assertSame('new', $order->status);
+        $this->actingAs($admin)->getJson('/admin/poll')->assertJsonPath('new', 1);
         // a late "expired" event does not undo a paid order
         $send('checkout.session.expired', [])->assertOk();
         $this->assertSame('paid', $order->fresh()->payment_status);
@@ -269,5 +271,33 @@ class OrderingTest extends TestCase
     {
         $this->assertSame('1,570', OrderService::money(1570));
         $this->assertSame('7.50', OrderService::money(7.5));
+    }
+
+    public function test_a_card_payment_is_confirmed_with_stripe_when_the_webhook_is_missing(): void
+    {
+        config(['services.stripe.secret' => 'sk_test_x', 'services.stripe.webhook_secret' => null]);
+        $stripePaid = 'unpaid';
+        $code = null;
+        Http::fake(function ($req) use (&$stripePaid, &$code) {
+            if ($req->method() === 'POST') return Http::response(['id' => 'cs_test_77', 'url' => 'https://checkout.stripe.com/x']);
+            return Http::response(['id' => 'cs_test_77', 'payment_status' => $stripePaid, 'amount_total' => 3000, 'currency' => 'aed', 'metadata' => ['order_code' => $code]]);
+        });
+        $res = $this->postJson('/checkout', [
+            'branch_id' => Branch::first()->id, 'customer_name' => 'T', 'customer_phone' => '0501234567',
+            'fulfillment' => 'pickup', 'payment_method' => 'card',
+            'items' => [['item_id' => Item::where('name_en', 'Mandi Chicken')->value('id'), 'quantity' => 1]],
+        ])->assertOk()->json();
+        $order = Order::where('code', $res['order'])->first();
+        $code = $order->code;
+
+        // not paid yet at Stripe: stays pending
+        $this->getJson("/api/v1/orders/{$order->code}")->assertOk();
+        $this->assertSame('pending', $order->fresh()->payment_status);
+
+        // paid: the app's refresh (or the customer's return to the order page) confirms it
+        $stripePaid = 'paid';
+        $this->getJson("/api/v1/orders/{$order->code}")->assertOk();
+        $this->assertSame('paid', $order->fresh()->payment_status);
+        $this->assertSame('new', $order->fresh()->status);
     }
 }
