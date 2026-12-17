@@ -19,8 +19,13 @@
       <td>{{ $i->price !== null ? \App\Services\OrderService::money($i->price) : $i->options->map(fn ($o) => $o->tr('name').' '.\App\Services\OrderService::money($o->price))->join(' · ') }}</td>
       <td>@if($i->is_featured)<span class="st">★</span>@endif</td>
       <td style="white-space:nowrap">
-        <form method="post" action="{{ route('admin.items.toggle', $i) }}" style="margin:0;display:inline">@csrf @method('patch')<button class="st {{ $i->is_active ? 'st-paid' : 'st-cancelled' }}" style="border:0;cursor:pointer">{{ $i->is_active ? __('site.admin.active') : ($i->hidden_until ? __('admin.hidden_today') : __('site.admin.hidden')) }}</button></form>
-        @if($i->is_active)<form method="post" action="{{ route('admin.items.hide_today', $i) }}" style="margin:0 4px 0 0;display:inline">@csrf @method('patch')<button class="st" style="border:0;cursor:pointer" title="{{ __('admin.hide_today_hint') }}">{{ __('admin.hide_today') }}</button></form>@endif
+        <span class="st {{ $i->is_active ? 'st-paid' : 'st-cancelled' }}">{{ $i->is_active ? __('site.admin.active') : ($i->hidden_until ? __('admin.hidden_today') : __('admin.hidden_always')) }}</span>
+        @if($i->is_active)
+          <form method="post" action="{{ route('admin.items.hide_today', $i) }}" style="margin:0 4px 0 0;display:inline">@csrf @method('patch')<button class="st" style="border:0;cursor:pointer" title="{{ __('admin.hide_today_hint') }}">{{ __('admin.hide_today') }}</button></form>
+          <form method="post" action="{{ route('admin.items.toggle', $i) }}" style="margin:0 4px 0 0;display:inline">@csrf @method('patch')<button class="st" style="border:0;cursor:pointer" title="{{ __('admin.hide_always_hint') }}">{{ __('admin.hide_always') }}</button></form>
+        @else
+          <form method="post" action="{{ route('admin.items.toggle', $i) }}" style="margin:0 4px 0 0;display:inline">@csrf @method('patch')<button class="st st-paid" style="border:0;cursor:pointer">{{ __('admin.show_now') }}</button></form>
+        @endif
       </td>
       <td style="white-space:nowrap"><a class="link" href="{{ route('admin.items.edit', $i) }}">{{ __('site.admin.edit') }}</a>
         <form method="post" action="{{ route('admin.items.destroy', $i) }}" style="margin:0 10px 0 0;display:inline" onsubmit="return confirm(@js(__('admin.delete_confirm', ['item' => $i->name_ar])))">@csrf @method('delete')<button class="link" style="border:0;background:none;cursor:pointer;color:#B3261E;font:inherit">{{ __('admin.delete') }}</button></form></td>

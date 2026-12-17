@@ -158,4 +158,8 @@ return [
     'delete' => 'Delete',
     'delete_confirm' => 'Delete ":item" for good? This cannot be undone. Past orders stay as they are.',
     'deleted_ok' => '":item" deleted.',
+    'hide_always' => 'Hide always',
+    'hidden_always' => 'Hidden',
+    'hide_always_hint' => 'Stays hidden until you press Show',
+    'show_now' => 'Show',
 ];
