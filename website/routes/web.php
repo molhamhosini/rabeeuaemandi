@@ -52,6 +52,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('pages', [Admin\PagesController::class, 'update'])->name('pages.update');
         });
         Route::middleware('owner')->group(function () {
+            Route::get('media', [Admin\MediaController::class, 'index'])->name('media');
+            Route::put('media', [Admin\MediaController::class, 'update'])->name('media.update');
             Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
             Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
             Route::match(['post', 'put'], 'settings/stripe-test', [Admin\SettingsController::class, 'stripeTest'])->name('settings.stripe-test');

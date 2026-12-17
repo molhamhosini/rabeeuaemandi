@@ -32,7 +32,11 @@ class MenuController extends Controller
             'taking_orders' => ! \App\Models\Setting::ordersPaused(),
             // ordering hours in Abu Dhabi time, and how far ahead banquets can be booked
             'hours' => OrderService::hours(),
-            'hero_video' => asset('images/brand/hero.mp4'),
+            'hero_video' => \App\Support\Promo::videoUrl(),
+            // true when the owner uploaded their own video (the app streams it instead of its built-in copy)
+            'hero_custom' => \App\Support\Promo::customVideo(),
+            // announcement picture shown when the app opens and under the bell icon (null = none)
+            'promo' => \App\Support\Promo::forApp(),
             'logo' => asset('images/brand/logo.png'),
             'instagram' => 'https://instagram.com/rabeeemaratmandi',
             // this server has customer accounts (sign in with a code); older servers lack it

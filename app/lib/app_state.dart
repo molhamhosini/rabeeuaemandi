@@ -176,11 +176,25 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
     myOrders.addAll(prefs.getStringList('orders') ?? []);
+    promoSeen = prefs.getInt('promo_seen') ?? 0;
     api.token = prefs.getString('token');
     final saved = prefs.getString('customer');
     if (api.token != null && saved != null) customer = Customer.fromJson(jsonDecode(saved));
     await load();
     if (api.token != null) refreshMe();
+  }
+
+  /// The last announcement the customer has seen (its id), and whether it popped up since the app opened.
+  int promoSeen = 0;
+  bool promoShown = false;
+  bool get promoUnread => config.promo != null && config.promo!.id != promoSeen;
+
+  Future<void> markPromoSeen() async {
+    final p = config.promo;
+    if (p == null) return;
+    promoSeen = p.id;
+    (await SharedPreferences.getInstance()).setInt('promo_seen', p.id);
+    notifyListeners();
   }
 
   Future<void> load() async {

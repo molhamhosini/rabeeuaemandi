@@ -23,9 +23,10 @@ class HomeScreen extends StatelessWidget {
           pinned: true,
           toolbarHeight: 64,
           title: Image.asset('assets/images/logo-wordmark.png', height: 44),
-          actions: [
-            TextButton(onPressed: s.toggleLang, child: Text(tr('language', l), style: const TextStyle(color: Brand.brown, fontWeight: FontWeight.w700))),
-          ],
+          // the announcement the owner set in the admin; the language switch lives on the account page
+          leading: const _Bell(),
+          actions: const [SizedBox(width: 56)],
+          centerTitle: true,
         ),
         // where we deliver: decides the branch and so the dishes shown
         const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.only(bottom: 12), child: BranchPicker())),
@@ -117,6 +118,88 @@ class _Perk extends StatelessWidget {
       );
 }
 
+/// Bell icon: opens the owner's announcement; a dot marks one not seen yet. Pops it up once each time the app opens.
+class _Bell extends StatefulWidget {
+  const _Bell();
+
+  @override
+  State<_Bell> createState() => _BellState();
+}
+
+class _BellState extends State<_Bell> {
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final promo = s.config.promo;
+    if (promo != null && !s.promoShown) {
+      s.promoShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showPromo(context);
+      });
+    }
+    return IconButton(
+      key: const Key('bell'),
+      tooltip: tr('notifications', s.lang),
+      onPressed: () => showPromo(context),
+      icon: Badge(
+        isLabelVisible: s.promoUnread,
+        smallSize: 9,
+        backgroundColor: Brand.red,
+        child: const Icon(Icons.notifications_none_rounded, color: Brand.brown, size: 28),
+      ),
+    );
+  }
+}
+
+/// The owner's announcement as a picture card; with none, a short note.
+Future<void> showPromo(BuildContext context) async {
+  final s = AppScope.read(context);
+  final l = s.lang;
+  final p = s.config.promo;
+  if (p == null) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('no_notifications', l))));
+    return;
+  }
+  s.markPromoSeen();
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => Dialog(
+      insetPadding: const EdgeInsets.all(22),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      backgroundColor: Brand.cream,
+      child: Stack(children: [
+        SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Image.network(p.image, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox(height: 120)),
+            if (!p.title.isEmpty || !p.text.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (!p.title.isEmpty) Text(p.title.of(l), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Brand.brown)),
+                  if (!p.text.isEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(p.text.of(l), style: const TextStyle(height: 1.6))),
+                ]),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('close', l))),
+            ),
+          ]),
+        ),
+        PositionedDirectional(
+          top: 8,
+          end: 8,
+          child: IconButton.filled(
+            style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.brown),
+            onPressed: () => Navigator.pop(ctx),
+            icon: const Icon(Icons.close),
+          ),
+        ),
+      ]),
+    ),
+  );
+}
+
 /// Looping promo video in an arch, with the tagline and order button over it.
 class _Hero extends StatefulWidget {
   final VoidCallback onOrder;
@@ -127,11 +210,17 @@ class _Hero extends StatefulWidget {
 }
 
 class _HeroState extends State<_Hero> {
-  late final VideoPlayerController _video = VideoPlayerController.asset('assets/images/hero.mp4');
+  late VideoPlayerController _video;
+  bool _started = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    // the owner's own video from the admin, or the one built into the app
+    final url = AppScope.read(context).config.heroVideo;
+    _video = url != null ? VideoPlayerController.networkUrl(Uri.parse(url)) : VideoPlayerController.asset('assets/images/hero.mp4');
     _video
       ..setLooping(true)
       ..setVolume(0)
