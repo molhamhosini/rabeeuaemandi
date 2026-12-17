@@ -66,6 +66,8 @@ class DashboardController extends Controller
     public function poll()
     {
         $en = app()->getLocale() === 'en';
+        // a card payment whose Stripe webhook is late still reaches the board
+        OrderService::refreshPendingCardOrders();
         $new = Order::visible()->ready()->with('items', 'branch')->where('status', 'new')->oldest('id')->limit(5)->get();
         return response()->json([
             'new' => Order::visible()->ready()->where('status', 'new')->count(),

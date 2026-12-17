@@ -21,13 +21,8 @@ class StripeWebhookController extends Controller
         $order = Order::where('stripe_session_id', $session['id'] ?? '')->first();
         if (! $order) return response('ok');
 
-        // paid in full, in the right currency, for this very order
-        $amountOk = (int) ($session['amount_total'] ?? -1) === (int) round($order->total * 100)
-            && strtolower((string) ($session['currency'] ?? '')) === strtolower(config('services.stripe.currency', 'aed'))
-            && ($session['metadata']['order_code'] ?? $session['client_reference_id'] ?? null) === $order->code;
-        $paid = fn () => $order->payment_status !== 'paid' && $amountOk
-            ? $order->update(['payment_status' => 'paid', 'status' => $order->status === 'new' ? 'confirmed' : $order->status])
-            : null;
+        $amountOk = OrderService::stripeSessionMatches($session, $order);
+        $paid = fn () => OrderService::markStripePaid($order, $session);
 
         match ($event['type'] ?? '') {
             'checkout.session.completed' => ($session['payment_status'] ?? '') === 'paid' ? $paid() : null,

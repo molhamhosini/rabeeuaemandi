@@ -63,6 +63,7 @@ class SiteController extends Controller
 
     public function order(Order $order, OrderService $orders)
     {
+        OrderService::refreshStripePayment($order);
         $order->load('items', 'branch');
         return view('site.order', [
             'order' => $order,
