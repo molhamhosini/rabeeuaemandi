@@ -150,4 +150,5 @@ return [
         'owner_only' => 'This page is for the owner only',
     ],
     'locked' => 'Too many wrong attempts for this account. Try again in :m minutes.',
+    'choice_images' => 'Choice pictures', 'choice_images_hint' => 'Pick a new picture under any choice, then save. A choice's picture shows in every dish with a choice of the same name; plate pictures are shared by all whole lambs.', 'no_image' => 'No picture',
 ];
