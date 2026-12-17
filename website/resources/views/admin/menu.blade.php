@@ -4,8 +4,10 @@
 @section('top')<a class="btn-s gold" href="{{ route('admin.items.create') }}">+ {{ __('site.admin.add_item') }}</a>@endsection
 @php($bn = $branches->keyBy('id'))
 @section('content')
+<div class="menu-bar" data-menu-bar>
 <div class="fbar"><input class="q" type="search" placeholder="{{ __('admin.search_menu') }}" data-menu-q></div>
 <div class="chips">@foreach($categories as $c)<a href="#cat-{{ $c->id }}">{{ $c->tr('name') }} <small>({{ $c->items->count() }})</small></a>@endforeach</div>
+</div>
 @foreach($categories as $c)
   <section data-cat id="cat-{{ $c->id }}">
   <h3 style="margin:22px 0 10px">{{ $c->tr('name') }} @if($c->lead_hours)<span class="when">⏰ {{ $c->lead_hours }} {{ __('admin.set.hours_unit') }}</span>@endif</h3>
@@ -37,6 +39,15 @@
 @endforeach
 @push('scripts')
 <script>
+  // the search and section tabs stay under the page header while scrolling
+  const bar = document.querySelector('[data-menu-bar]'), head = document.querySelector('.top');
+  const place = () => { const h = head ? head.offsetHeight : 0; bar.style.top = h + 'px'; document.querySelectorAll('[data-cat]').forEach(s => s.style.scrollMarginTop = (h + bar.offsetHeight + 8) + 'px'); };
+  place(); addEventListener('resize', place);
+  // after hiding, showing or deleting a dish, come back to the same place on the page
+  const key = 'admin-menu-y';
+  document.querySelectorAll('section[data-cat] form').forEach(f => f.addEventListener('submit', () => sessionStorage.setItem(key, scrollY)));
+  const y = sessionStorage.getItem(key);
+  if (y !== null) { sessionStorage.removeItem(key); history.scrollRestoration = 'manual'; const go = () => scrollTo(0, +y); go(); addEventListener('load', go); }
   document.querySelector('[data-menu-q]').addEventListener('input', e => {
     const q = e.target.value.trim().toLowerCase();
     document.querySelectorAll('[data-cat]').forEach(sec => {
