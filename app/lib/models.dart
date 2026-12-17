@@ -214,8 +214,12 @@ class AppConfig {
   /// Free delivery from this many meals (0 = off); side dishes (these categories) don't count.
   final int freeMeals;
   final List<int> sideCategories;
+  /// The owner's own home video (streamed), or null for the one built into the app.
+  final String? heroVideo;
+  /// The announcement picture the app shows when it opens, or null.
+  final Promo? promo;
   AppConfig(this.cardPayment, this.instagram,
-      {this.freeMeals = 0, this.sideCategories = const [], this.cashFee = 0, this.onlineOnly = false, this.onlineAlways = const [], this.onlineCounted = const [], this.onlineMaxMeals = 5, this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false, this.loyalty = const Loyalty()});
+      {this.heroVideo, this.promo, this.freeMeals = 0, this.sideCategories = const [], this.cashFee = 0, this.onlineOnly = false, this.onlineAlways = const [], this.onlineCounted = const [], this.onlineMaxMeals = 5, this.open = '12:00', this.last = '23:30', this.step = 30, this.days = 30, this.meal = 30, this.payments = const ['whatsapp'], this.takingOrders = true, this.accounts = false, this.loyalty = const Loyalty()});
 
   factory AppConfig.fromJson(Map<String, dynamic> j) {
     final h = (j['hours'] as Map?) ?? {};
@@ -234,8 +238,21 @@ class AppConfig {
         onlineAlways: [for (final v in ((j['online_only'] as Map?)?['always'] as List?) ?? const []) (v as num).toInt()],
         onlineCounted: [for (final v in ((j['online_only'] as Map?)?['counted'] as List?) ?? const []) (v as num).toInt()],
         onlineMaxMeals: (((j['online_only'] as Map?)?['max_meals']) as num?)?.toInt() ?? 5,
+        heroVideo: j['hero_custom'] == true && j['hero_video'] is String ? j['hero_video'] as String : null,
+        promo: j['promo'] is Map ? Promo.fromJson(j['promo']) : null,
         loyalty: j['loyalty'] is Map ? Loyalty.fromJson(j['loyalty']) : const Loyalty());
   }
+}
+
+/// An announcement from the owner (a new offer, news): a picture with an optional title and text.
+class Promo {
+  final int id;
+  final String image;
+  final L10nText title, text;
+  const Promo(this.id, this.image, this.title, this.text);
+
+  factory Promo.fromJson(Map j) =>
+      Promo((j['id'] as num?)?.toInt() ?? 0, '${j['image']}', L10nText.fromJson(j['title']), L10nText.fromJson(j['text']));
 }
 
 /// Mirrors the server's LoyaltyService so the checkout can show the discount before ordering.

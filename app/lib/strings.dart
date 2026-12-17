@@ -57,6 +57,8 @@ const Map<String, Map<String, String>> _s = {
   'submit_wa': {'ar': 'أرسل الطلب عبر واتساب', 'en': 'Send order on WhatsApp'},
   'required': {'ar': 'مطلوب', 'en': 'Required'},
   'max': {'ar': 'الحد الأعلى', 'en': 'Up to'},
+  'notifications': {'ar': 'الإشعارات', 'en': 'Notifications'},
+  'no_notifications': {'ar': 'لا توجد إشعارات جديدة الآن', 'en': 'No new notifications right now'},
   'plate_1': {'ar': 'صحن واحد', 'en': '1 plate'},
   'plate_2': {'ar': 'صحنان', 'en': '2 plates'},
   'plates_n': {'ar': '{n} صحون', 'en': '{n} plates'},

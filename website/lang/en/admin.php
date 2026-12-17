@@ -162,4 +162,5 @@ return [
     'hidden_always' => 'Hidden',
     'hide_always_hint' => 'Stays hidden until you press Show',
     'show_now' => 'Show',
+    'md' => ['nav' => 'Announcement and video', 'video' => 'Home video', 'video_sub' => 'The video at the top of the website and app home page.', 'video_new' => 'New video', 'video_hint' => 'MP4 up to 60 MB. A short vertical video (15 to 30 seconds) works best.', 'video_default' => 'Go back to the original video', 'promo' => 'Announcement when the app opens', 'promo_sub' => 'A picture customers see when they open the app (a new offer or news); it stays under the bell icon. Changing the picture or text shows it again to everyone.', 'promo_on' => 'Show the announcement', 'promo_image' => 'Announcement picture', 'promo_title' => 'Title (optional)', 'promo_text' => 'Text (optional)'],
 ];

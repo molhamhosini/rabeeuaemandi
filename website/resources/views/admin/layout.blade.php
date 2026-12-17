@@ -45,6 +45,7 @@
       @endif
       @if($owner)
       <a href="{{ route('admin.settings') }}" @class(['on' => request()->routeIs('admin.settings*')])>{!! $svg('settings') !!}<span>{{ __('admin.settings') }}</span></a>
+      <a class="hide-m" href="{{ route('admin.media') }}" @class(['on' => request()->routeIs('admin.media*')])>{!! $svg('site') !!}<span>{{ __('admin.md.nav') }}</span></a>
       <a class="hide-m" href="{{ route('admin.branches') }}" @class(['on' => request()->routeIs('admin.branches*')])>{!! $svg('branches') !!}<span>{{ __('admin.branches') }}</span></a>
       @endif
       @if($me?->allows('areas'))

@@ -23,7 +23,7 @@
     <div class="arch-wrap">
       <div class="arch-ring"></div>
       <div class="arch">
-        <video src="{{ asset('images/brand/hero.mp4') }}" poster="{{ asset('images/brand/hero-poster.jpg') }}" autoplay muted loop playsinline preload="metadata"></video>
+        <video src="{{ \App\Support\Promo::videoUrl() }}" poster="{{ asset('images/brand/hero-poster.jpg') }}" autoplay muted loop playsinline preload="metadata"></video>
       </div>
       <img class="hero-badge" src="{{ asset('images/brand/logo.png') }}" alt="">
     </div>
