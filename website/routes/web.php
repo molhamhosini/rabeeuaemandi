@@ -39,6 +39,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('items/{item}/edit', [Admin\MenuController::class, 'edit'])->name('items.edit');
             Route::put('items/{item}', [Admin\MenuController::class, 'update'])->name('items.update');
             Route::patch('items/{item}/toggle', [Admin\MenuController::class, 'toggle'])->name('items.toggle');
+            Route::patch('items/{item}/hide-today', [Admin\MenuController::class, 'hideToday'])->name('items.hide_today');
+            Route::delete('items/{item}', [Admin\MenuController::class, 'destroy'])->name('items.destroy');
         });
         Route::middleware('owner:areas')->group(function () {
             Route::get('areas', [Admin\AreaController::class, 'index'])->name('areas');

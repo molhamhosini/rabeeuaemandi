@@ -78,8 +78,22 @@ class MenuController extends Controller
 
     public function toggle(Item $item)
     {
-        $item->update(['is_active' => ! $item->is_active]);
+        $item->update(['is_active' => ! $item->is_active, 'hidden_until' => null]);
         return back()->with('ok', __('site.admin.saved'));
+    }
+
+    /** Hide a dish for the rest of today; it shows again at midnight. */
+    public function hideToday(Item $item)
+    {
+        $item->update(['is_active' => false, 'hidden_until' => Item::endOfToday()]);
+        return back()->with('ok', __('admin.hidden_today_ok', ['item' => $item->name_ar]));
+    }
+
+    public function destroy(Item $item)
+    {
+        $name = $item->name_ar;
+        $item->delete(); // past orders keep the dish name in their lines
+        return redirect()->route('admin.menu')->with('ok', __('admin.deleted_ok', ['item' => $name]));
     }
 
     private function data(Request $request, ?Item $item = null): array
@@ -109,6 +123,8 @@ class MenuController extends Controller
         $data['branch_ids'] = $ids && count($ids) < \App\Models\Branch::count() ? $ids : null;
         unset($data['branches']);
         $data['is_active'] = $request->boolean('is_active');
+        // switched on by hand: no longer waiting for tomorrow
+        if ($data['is_active']) $data['hidden_until'] = null;
         $data['is_featured'] = $request->boolean('is_featured');
         unset($data['options'], $data['groups']);
 

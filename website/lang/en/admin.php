@@ -150,5 +150,12 @@ return [
         'owner_only' => 'This page is for the owner only',
     ],
     'locked' => 'Too many wrong attempts for this account. Try again in :m minutes.',
-    'choice_images' => 'Choice pictures', 'choice_images_hint' => 'Pick a new picture under any choice, then save. A choice's picture shows in every dish with a choice of the same name; plate pictures are shared by all whole lambs.', 'no_image' => 'No picture',
+    'choice_images' => 'Choice pictures', 'choice_images_hint' => 'Pick a new picture under any choice, then save. The picture of a choice shows in every dish with a choice of the same name; plate pictures are shared by all whole lambs.', 'no_image' => 'No picture',
+    'hide_today' => 'Hide today',
+    'hidden_today' => 'Hidden today',
+    'hide_today_hint' => 'Hidden for the rest of today; shows again at midnight',
+    'hidden_today_ok' => '":item" is hidden for today and comes back tomorrow.',
+    'delete' => 'Delete',
+    'delete_confirm' => 'Delete ":item" for good? This cannot be undone. Past orders stay as they are.',
+    'deleted_ok' => '":item" deleted.',
 ];
