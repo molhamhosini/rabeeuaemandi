@@ -33,12 +33,37 @@ class ChoiceImages
     public static function plates(int $max): array
     {
         if ($max < 1 || $max > self::PLATES) return [];
-        return array_map(fn ($n) => asset("images/menu/plates-$n.webp"), range(1, $max));
+        return array_map(fn ($n) => asset(self::uploaded(self::platesKey($n)) ?? "images/menu/plates-$n.webp"), range(1, $max));
+    }
+
+    /** Settings key of the owner's own picture for a choice (by its Arabic name, shared by every dish). */
+    public static function choiceKey(string $nameAr): string
+    {
+        return 'img.choice.'.md5(trim($nameAr));
+    }
+
+    public static function platesKey(int $n): string
+    {
+        return 'img.plates.'.$n;
+    }
+
+    /** A picture the owner uploaded in the admin, or null. */
+    public static function uploaded(string $key): ?string
+    {
+        $v = \App\Models\Setting::get($key);
+        return is_string($v) && $v !== '' ? $v : null;
+    }
+
+    /** The picture a choice shows now (owner's upload first), as a URL, or null. */
+    public static function current(string $nameAr): ?string
+    {
+        $path = self::uploaded(self::choiceKey($nameAr)) ?? self::ADDONS[trim($nameAr)] ?? null;
+        return $path ? asset($path) : null;
     }
 
     public static function addon(string $nameAr, ?string $dishImage = null, bool $counter = false): ?string
     {
-        $path = self::ADDONS[trim($nameAr)] ?? null;
+        $path = self::uploaded(self::choiceKey($nameAr)) ?? self::ADDONS[trim($nameAr)] ?? null;
         if ($path) return asset($path);
         // a counter (number of plates) shows the dish itself
         return $counter ? $dishImage : null;

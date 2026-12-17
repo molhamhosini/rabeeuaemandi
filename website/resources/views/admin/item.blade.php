@@ -51,6 +51,29 @@
       </div>
     @endfor
   </div>
+  @php($choiceNames = $groups->filter(fn ($g) => ! ((int) $g->max_qty > 0 && $g->addons->count() === 1))->flatMap(fn ($g) => $g->addons->pluck('name_ar'))->map(fn ($n) => trim($n))->unique()->values())
+  @php($plateMax = min(\App\Support\ChoiceImages::PLATES, (int) $groups->max('max_qty')))
+  @if($choiceNames->isNotEmpty() || $plateMax > 0)
+  <div class="field"><label>{{ __('admin.choice_images') }}</label><small style="color:var(--muted)">{{ __('admin.choice_images_hint') }}</small>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px">
+      @foreach($choiceNames as $i => $cn)
+        <div style="border:1px solid #EADCBD;border-radius:12px;padding:8px;text-align:center">
+          @if($src = \App\Support\ChoiceImages::current($cn))<img src="{{ $src }}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px">@else<div style="aspect-ratio:4/3;border-radius:8px;background:#F6EFE2;display:grid;place-items:center;color:var(--muted);font-size:.8rem">{{ __('admin.no_image') }}</div>@endif
+          <b style="display:block;margin:6px 0 4px">{{ $cn }}</b>
+          <input type="hidden" name="choice_name[{{ $i }}]" value="{{ $cn }}">
+          <input type="file" name="choice_img[{{ $i }}]" accept="image/*" style="width:100%;font-size:.75rem">
+        </div>
+      @endforeach
+      @for($n = 1; $n <= $plateMax; $n++)
+        <div style="border:1px solid #EADCBD;border-radius:12px;padding:8px;text-align:center">
+          <img src="{{ \App\Support\ChoiceImages::plates($plateMax)[$n - 1] }}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px">
+          <b style="display:block;margin:6px 0 4px">{{ $n === 1 ? __('site.plates.one') : ($n === 2 ? __('site.plates.two') : str_replace(':n', $n, __('site.plates.many'))) }}</b>
+          <input type="file" name="plates_img[{{ $n }}]" accept="image/*" style="width:100%;font-size:.75rem">
+        </div>
+      @endfor
+    </div>
+  </div>
+  @endif
   <div class="field"><label>{{ __('site.admin.image') }}</label>@if($item->image)<img class="thumb" style="width:120px;height:90px" src="{{ $item->imageUrl() }}" alt="">@endif<input type="file" name="image" accept="image/*"></div>
   <label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $item->is_active ?? true))> {{ __('site.admin.active') }}</label>
   <label style="display:flex;gap:8px;margin:6px 0 16px"><input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $item->is_featured))> {{ __('site.admin.featured') }}</label>

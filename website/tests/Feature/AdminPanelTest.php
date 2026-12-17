@@ -122,4 +122,28 @@ class AdminPanelTest extends TestCase
         ]);
         $this->assertNull($item->fresh()->branch_ids);
     }
+
+    public function test_owner_uploads_pictures_for_choices_and_plates(): void
+    {
+        $mandi = Item::where('name_en', 'Mandi')->where('category_id', Category::where('slug', 'banquets')->value('id'))->first();
+        $this->actingAs($this->admin())->get("/admin/items/{$mandi->id}/edit")->assertOk()
+            ->assertSee('مفاصل')->assertSee('صحن واحد')->assertSee('name="plates_img[5]"', false);
+
+        $other = Item::where('name_en', 'Madhbi')->first();
+        $this->put("/admin/items/{$mandi->id}", [
+            'category_id' => $mandi->category_id, 'name_ar' => $mandi->name_ar, 'name_en' => $mandi->name_en, 'is_active' => 1,
+            'choice_name' => [0 => 'مفاصل'],
+            'choice_img' => [0 => \Illuminate\Http\UploadedFile::fake()->image('joints.jpg', 400, 300)],
+            'plates_img' => [2 => \Illuminate\Http\UploadedFile::fake()->image('two.jpg', 400, 300)],
+        ])->assertRedirect();
+
+        // the same choice in another whole lamb shows the owner's picture, and so do 2 plates
+        $api = collect($this->getJson('/api/v1/menu')->json())->flatMap(fn ($c) => $c['items'])->firstWhere('id', $other->id);
+        $groups = collect($api['addon_groups'])->keyBy(fn ($g) => $g['name']['en']);
+        $joints = collect($groups['Cut']['addons'])->firstWhere('name.ar', 'مفاصل');
+        $this->assertStringContainsString('/uploads/choice-', $joints['image']);
+        $this->assertStringContainsString('/uploads/plates-', $groups['Number of plates']['count_images'][1]);
+        $this->assertStringContainsString('images/menu/plates-1.webp', $groups['Number of plates']['count_images'][0]);
+        foreach (glob(public_path('uploads/{choice,plates}-*'), GLOB_BRACE) as $f) @unlink($f);
+    }
 }

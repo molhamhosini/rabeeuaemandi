@@ -32,6 +32,7 @@ class MenuController extends Controller
         $item = Item::create($this->data($request));
         $this->syncOptions($item, $request);
         $this->syncAddonGroups($item, $request);
+        $this->saveChoiceImages($request);
         return redirect()->route('admin.menu')->with('ok', __('site.admin.saved'));
     }
 
@@ -40,7 +41,39 @@ class MenuController extends Controller
         $item->update($this->data($request, $item));
         $this->syncOptions($item, $request);
         $this->syncAddonGroups($item, $request);
+        $this->saveChoiceImages($request);
         return redirect()->route('admin.menu')->with('ok', __('site.admin.saved'));
+    }
+
+    /**
+     * Pictures for the dish's choices and for 1 to 5 plates, uploaded beside them on the dish page.
+     * Kept by the choice's Arabic name, so the same choice in other dishes shows it too.
+     */
+    private function saveChoiceImages(Request $request): void
+    {
+        $request->validate([
+            'choice_img.*' => 'nullable|image|max:4096',
+            'plates_img.*' => 'nullable|image|max:4096',
+            'choice_name.*' => 'nullable|string|max:120',
+        ]);
+        $names = (array) $request->input('choice_name', []);
+        foreach ((array) $request->file('choice_img', []) as $i => $file) {
+            $name = trim((string) ($names[$i] ?? ''));
+            if ($name === '' || ! $file) continue;
+            \App\Models\Setting::put(\App\Support\ChoiceImages::choiceKey($name), $this->storeUpload($file, 'choice-'));
+        }
+        foreach ((array) $request->file('plates_img', []) as $n => $file) {
+            $n = (int) $n;
+            if ($n < 1 || $n > \App\Support\ChoiceImages::PLATES || ! $file) continue;
+            \App\Models\Setting::put(\App\Support\ChoiceImages::platesKey($n), $this->storeUpload($file, 'plates-'));
+        }
+    }
+
+    private function storeUpload(\Illuminate\Http\UploadedFile $file, string $prefix): string
+    {
+        $name = uniqid($prefix).'.'.$file->extension();
+        $file->move(public_path('uploads'), $name);
+        return 'uploads/'.$name;
     }
 
     public function toggle(Item $item)
