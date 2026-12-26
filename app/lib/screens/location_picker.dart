@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,8 +17,32 @@ class LocationPicker extends StatefulWidget {
   /// Abu Dhabi, between the two branches, when we know nothing better.
   static const fallback = LatLng(24.37, 54.62);
 
-  static Future<LatLng?> open(BuildContext context, {LatLng? initial}) =>
-      Navigator.of(context).push<LatLng>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => LocationPicker(initial: initial)));
+  static Future<LatLng?> open(BuildContext context, {LatLng? initial}) async {
+    // On iOS the Google Maps SDK stops the app if it starts without a key, so ask first.
+    if (!await mapsReady()) {
+      if (context.mounted) {
+        final l = AppScope.read(context).lang;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('map_unavailable', l))));
+      }
+      return null;
+    }
+    if (!context.mounted) return null;
+    return Navigator.of(context).push<LatLng>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => LocationPicker(initial: initial)));
+  }
+
+  static const _config = MethodChannel('rabee/config');
+  static bool? _mapsReady;
+
+  /// True when the map can be shown: iOS answers whether a Maps key was given; elsewhere it is always true.
+  static Future<bool> mapsReady() async {
+    if (_mapsReady != null) return _mapsReady!;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return _mapsReady = true;
+    try {
+      return _mapsReady = await _config.invokeMethod<bool>('hasMapsKey') ?? false;
+    } catch (_) {
+      return _mapsReady = false;
+    }
+  }
 
   /// Rough UAE box, same as the server check.
   static bool inUae(LatLng p) => p.latitude >= 22 && p.latitude <= 26.5 && p.longitude >= 51 && p.longitude <= 56.5;
