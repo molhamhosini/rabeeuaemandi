@@ -42,11 +42,11 @@ class _LocationGateState extends State<LocationGate> {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw tr('loc_denied', l);
-      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+      final pos = await LocationPicker.currentPosition(l);
       if (!LocationPicker.inUae(LatLng(pos.latitude, pos.longitude))) throw tr('outside_uae', l);
       await _done(DeliveryPlace.pin(pos.latitude, pos.longitude));
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = e is String ? e : tr('loc_failed', l));
     } finally {
       if (mounted) setState(() => _locating = false);
     }

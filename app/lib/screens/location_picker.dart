@@ -44,6 +44,19 @@ class LocationPicker extends StatefulWidget {
     }
   }
 
+  /// Where the phone is now. A fix indoors can take a while, so wait up to 25 s and then fall back
+  /// to the last known position; throws a message for the customer when there is neither.
+  static Future<Position> currentPosition(String l) async {
+    try {
+      return await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 25)));
+    } catch (_) {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) return last;
+      throw tr('loc_failed', l);
+    }
+  }
+
   /// Rough UAE box, same as the server check.
   static bool inUae(LatLng p) => p.latitude >= 22 && p.latitude <= 26.5 && p.longitude >= 51 && p.longitude <= 56.5;
 
@@ -75,12 +88,12 @@ class _LocationPickerState extends State<LocationPicker> {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw tr('loc_denied', l);
-      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+      final pos = await LocationPicker.currentPosition(l);
       final p = LatLng(pos.latitude, pos.longitude);
       _center = p;
       await _map?.animateCamera(CameraUpdate.newLatLngZoom(p, 17));
     } catch (e) {
-      if (!quiet && mounted) setState(() => _error = '$e');
+      if (!quiet && mounted) setState(() => _error = e is String ? e : tr('loc_failed', l));
     } finally {
       if (mounted) setState(() => _locating = false);
     }

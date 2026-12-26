@@ -177,6 +177,7 @@ const Map<String, Map<String, String>> _s = {
   'location_set': {'ar': 'تم تحديد الموقع على الخريطة', 'en': 'Location set on the map'},
   'change': {'ar': 'تغيير', 'en': 'Change'},
   'deliver_here': {'ar': 'سنوصل طلبك إلى', 'en': 'We will deliver to'},
+  'loc_failed': {'ar': 'تعذّر تحديد موقعك الآن. حاول مرة أخرى، أو حدّده على الخريطة، أو اختر المنطقة', 'en': 'We could not find your location. Try again, set it on the map, or pick your area'},
   'map_unavailable': {'ar': 'الخريطة غير متاحة حاليًا، اختر موقعك الحالي أو المنطقة', 'en': 'The map is not available right now; use your current location or pick your area'},
   'outside_uae': {'ar': 'يجب أن يكون الموقع داخل دولة الإمارات', 'en': 'The location must be inside the UAE'},
   'loc_off': {'ar': 'خدمة الموقع متوقفة في هاتفك', 'en': 'Location services are off on this phone'},
