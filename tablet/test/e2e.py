@@ -100,6 +100,7 @@ js("document.querySelector('[name=email]').value='admin@rabeeuaemandi.com';docum
 wait('board opens', lambda: js("!!document.querySelector('[data-board]')"))
 wait('status says connected', lambda: 'متصل' in notes().get(1, ''))
 assert not ringing(), 'rings without an order'
+assert js("(b=>b.scrollWidth<=b.clientWidth)(document.querySelector('.board'))"), 'a column of the board is cut off'
 time.sleep(2); shot('2-board-empty')
 
 # an order while the screen is off and the app is in the background
@@ -122,7 +123,10 @@ time.sleep(2); shot('4-accepted')
 js("document.querySelector('[data-print]').click()")
 wait('receipt opens Android print window', lambda: 'printspooler' in sh('dumpsys activity activities | grep -i resumed'), 20)
 time.sleep(4); shot('5-print')
-sh('input keyevent KEYCODE_BACK'); time.sleep(1); sh('input keyevent KEYCODE_BACK'); time.sleep(1)
+sh('input keyevent KEYCODE_BACK'); time.sleep(3)
+if 'printspooler' in sh('dumpsys activity activities | grep -i resumed'):
+    sh('input keyevent KEYCODE_BACK'); time.sleep(3)
+wait('receipt window closed by itself', lambda: '/ticket' not in urllib.request.urlopen('http://127.0.0.1:9333/json').read().decode(), 10)
 wait('back on the board', lambda: PKG in sh('dumpsys activity activities | grep -i resumed'), 10)
 
 # another app is open: heads-up notification; then "later"
