@@ -63,7 +63,7 @@ class MainActivity : Activity() {
               if (window.__rabee) return; window.__rabee = true;
               // on a tablet lying down the side menu shrinks to icons, so that all four columns of the board fit
               var css = document.createElement('style');
-              css.textContent = '@media (min-width:901px) and (max-width:1400px){.adm{grid-template-columns:72px minmax(0,1fr)}' +
+              css.textContent = '.oc .foot,.oc .acts{flex-wrap:wrap}@media (min-width:901px) and (max-width:1400px){.adm{grid-template-columns:72px minmax(0,1fr)}' +
                 '.side{padding:14px 8px;overflow-y:auto}.side .brand{padding:0 0 12px;justify-content:center}.side .brand>span,.anav span:not(.badge){display:none}' +
                 '.anav a,.anav button{justify-content:center;position:relative;padding:12px 0}.anav .badge{position:absolute;top:2px;inset-inline-start:4px;margin:0}' +
                 '.content{padding:16px 14px 30px}.top{padding:12px 14px}}';
