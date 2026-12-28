@@ -10,7 +10,7 @@ on:
     paths: ['tablet/**', '.github/workflows/tablet-apk.yml']
 
 permissions:
-  contents: read
+  contents: write # to keep the build on a draft release (drafts are not public)
 
 concurrency:
   group: tablet-${{ github.ref }}
@@ -51,7 +51,8 @@ jobs:
           sed -i 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=tablet-test/' .env
           touch database/database.sqlite && php artisan migrate --force --seed -q
           php artisan tinker --execute 'App\Models\Setting::put("hours.open","00:00"); App\Models\Setting::put("hours.last","23:59"); echo App\Models\Item::where("name_en","Mandi Lamb")->value("id");' | tee /tmp/item
-          PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8000 -t public vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/server.log 2>&1 &
+          cd public # the router script serves the folder it is started in
+          PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/server.log 2>&1 &
           echo "SERVER_PID=$!" >> "$GITHUB_ENV"
           echo "ITEM_ID=$(grep -oE '[0-9]+' /tmp/item | tail -1)" >> "$GITHUB_ENV"
           sleep 3 && curl -sf -o /dev/null http://127.0.0.1:8000/admin/login
@@ -76,3 +77,12 @@ jobs:
         with:
           name: tablet-shots
           path: /tmp/shots
+      - name: Keep the build and the screenshots on a draft release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp && mkdir -p out shots && tar czf out/tablet-shots.tgz shots
+          gh release view tablet-build -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
+            gh release create tablet-build --draft --title "Tablet app build" --notes "Unsigned CI build of tablet/" -R "$GITHUB_REPOSITORY"
+          gh release upload tablet-build out/* --clobber -R "$GITHUB_REPOSITORY"
