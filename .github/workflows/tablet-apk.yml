@@ -47,6 +47,7 @@ jobs:
         working-directory: website
         run: |
           composer install --no-interaction --prefer-dist -q
+          mkdir -p storage/framework/sessions storage/framework/cache/data
           cp .env.example .env && php artisan key:generate
           sed -i 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=tablet-test/' .env
           # the live site uses MySQL; SQLite locks when several requests write sessions and cache at once
