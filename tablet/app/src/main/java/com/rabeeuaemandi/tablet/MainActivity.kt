@@ -33,6 +33,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -219,15 +220,24 @@ class MainActivity : Activity() {
             if (view !== web) return
             CookieManager.getInstance().flush()
             if (!loadFailed) {
-                failed.visibility = View.GONE
+                this@MainActivity.failed.visibility = View.GONE
                 OrderService.start(this@MainActivity) // signed in or out: check straight away
             }
         }
 
         override fun onReceivedError(view: WebView, req: WebResourceRequest, error: WebResourceError) {
-            if (view !== web || !req.isForMainFrame) return
+            if (req.isForMainFrame) failed(view)
+        }
+
+        /** The site answers with an error (for example while it is being updated). */
+        override fun onReceivedHttpError(view: WebView, req: WebResourceRequest, response: WebResourceResponse) {
+            if (req.isForMainFrame && response.statusCode >= 500) failed(view)
+        }
+
+        private fun failed(view: WebView) {
+            if (view !== web) return
             loadFailed = true
-            failed.visibility = View.VISIBLE
+            this@MainActivity.failed.visibility = View.VISIBLE
             ui.removeCallbacks(retry)
             ui.postDelayed(retry, 10_000)
         }

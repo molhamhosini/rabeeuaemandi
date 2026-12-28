@@ -95,7 +95,7 @@ sh(f'am start -n {PKG}/.MainActivity')
 
 wait('sign-in page opens', lambda: js("!!document.querySelector('[name=password]')"), 90)
 wait('status says sign-in is needed', lambda: 'يلزم تسجيل الدخول' in notes().get(1, ''))
-shot('1-login')
+time.sleep(3); shot('1-login')
 js("document.querySelector('[name=email]').value='admin@rabeeuaemandi.com';document.querySelector('[name=password]').value='tablet-test';document.querySelector('form').submit()")
 wait('board opens', lambda: js("!!document.querySelector('[data-board]')"))
 wait('status says connected', lambda: 'متصل' in notes().get(1, ''))

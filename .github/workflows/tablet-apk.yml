@@ -49,6 +49,8 @@ jobs:
           composer install --no-interaction --prefer-dist -q
           cp .env.example .env && php artisan key:generate
           sed -i 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=tablet-test/' .env
+          # the live site uses MySQL; SQLite locks when several requests write sessions and cache at once
+          sed -i 's/^SESSION_DRIVER=.*/SESSION_DRIVER=file/; s/^CACHE_STORE=.*/CACHE_STORE=file/' .env
           touch database/database.sqlite && php artisan migrate --force --seed -q
           php artisan tinker --execute 'App\Models\Setting::put("hours.open","00:00"); App\Models\Setting::put("hours.last","23:59"); echo App\Models\Item::where("name_en","Mandi Lamb")->value("id");' | tee /tmp/item
           cd public # the router script serves the folder it is started in
