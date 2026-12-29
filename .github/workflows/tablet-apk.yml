@@ -1,0 +1,91 @@
+# Builds the restaurant tablet app (orders board that rings) and tries it in an emulator
+# against a local copy of the site. The release APK is unsigned: it is signed outside CI
+# with the tablet key, so that new versions install over the old one.
+name: Tablet APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tablet/**', '.github/workflows/tablet-apk.yml']
+
+permissions:
+  contents: write # to keep the build on a draft release (drafts are not public)
+
+concurrency:
+  group: tablet-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tablet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+      - name: Build
+        working-directory: tablet
+        run: |
+          gradle --no-daemon -q assembleRelease
+          mkdir -p /tmp/out && cp app/build/outputs/apk/release/app-release-unsigned.apk /tmp/out/
+          gradle --no-daemon -q assembleDebug -PbaseUrl=http://10.0.2.2:8000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tablet-apk-unsigned
+          path: /tmp/out/app-release-unsigned.apk
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sqlite3, pdo_sqlite, gd, intl
+      - name: Local copy of the site
+        working-directory: website
+        run: |
+          composer install --no-interaction --prefer-dist -q
+          mkdir -p storage/framework/sessions storage/framework/cache/data
+          cp .env.example .env && php artisan key:generate
+          sed -i 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=tablet-test/' .env
+          # the live site uses MySQL; SQLite locks when several requests write sessions and cache at once
+          sed -i 's/^SESSION_DRIVER=.*/SESSION_DRIVER=file/; s/^CACHE_STORE=.*/CACHE_STORE=file/' .env
+          touch database/database.sqlite && php artisan migrate --force --seed -q
+          php artisan tinker --execute 'App\Models\Setting::put("hours.open","00:00"); App\Models\Setting::put("hours.last","23:59"); echo App\Models\Item::where("name_en","Mandi Lamb")->value("id");' | tee /tmp/item
+          cd public # the router script serves the folder it is started in
+          PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/server.log 2>&1 &
+          echo "SERVER_PID=$!" >> "$GITHUB_ENV"
+          echo "ITEM_ID=$(grep -oE '[0-9]+' /tmp/item | tail -1)" >> "$GITHUB_ENV"
+          sleep 3 && curl -sf -o /dev/null http://127.0.0.1:8000/admin/login
+          pip install -q websocket-client
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Try it in an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_tablet
+          disable-animations: true
+          script: |
+            adb install tablet/app/build/outputs/apk/debug/app-debug.apk
+            python3 tablet/test/e2e.py /tmp/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tablet-shots
+          path: /tmp/shots
+      - name: Keep the build and the screenshots on a draft release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp && mkdir -p out shots && tar czf out/tablet-shots.tgz shots
+          gh release view tablet-build -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
+            gh release create tablet-build --draft --title "Tablet app build" --notes "Unsigned CI build of tablet/" -R "$GITHUB_REPOSITORY"
+          gh release upload tablet-build out/* --clobber -R "$GITHUB_REPOSITORY"

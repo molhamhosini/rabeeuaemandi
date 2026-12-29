@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">طلبات ربيع الإمارات</string>
+    <string name="ch_status">حالة الاتصال</string>
+    <string name="ch_orders">الطلبات الجديدة</string>
+    <string name="ch_problems">تنبيهات الاتصال وتسجيل الدخول</string>
+    <string name="st_starting">جارٍ الاتصال…</string>
+    <string name="st_ok">متصل، وسيصدر صوت عند وصول أي طلب جديد</string>
+    <string name="st_offline">لا يوجد اتصال بالإنترنت</string>
+    <string name="st_signed_out">يلزم تسجيل الدخول لاستقبال الطلبات</string>
+    <string name="new_order">طلب جديد %1$s</string>
+    <string name="new_orders">لديك %1$d طلبات جديدة</string>
+    <string name="aed">د.إ</string>
+    <string name="open">فتح الطلب</string>
+    <string name="later">تأجيل دقيقتين</string>
+    <string name="test_sound">تجربة الصوت</string>
+    <string name="offline_title">الطلبات لا تصل إلى هذا الجهاز</string>
+    <string name="offline_text">تعذّر الاتصال بالموقع منذ أكثر من دقيقتين. تحقّق من شبكة الإنترنت.</string>
+    <string name="signed_out_text">سجّل الدخول من جديد حتى تصل الطلبات إلى هذا الجهاز.</string>
+    <string name="load_failed">تعذّر فتح لوحة الطلبات. تحقّق من الإنترنت، وستُعاد المحاولة تلقائيًا.</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="perm_title">السماح بالتنبيهات</string>
+    <string name="perm_notify">يحتاج التطبيق إلى إذن الإشعارات لتنبيهك عند وصول طلب جديد.</string>
+    <string name="perm_battery">اختر «السماح» في الرسالة التالية حتى تصل الطلبات والشاشة مطفأة.</string>
+    <string name="go_on">متابعة</string>
+    <string name="not_now">ليس الآن</string>
+    <string name="receipt">إيصال الطلب</string>
+</resources>
