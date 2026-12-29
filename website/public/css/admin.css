@@ -162,6 +162,14 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;background:var(--wh
   .t tr{border-bottom:1px solid var(--line);padding:8px 4px}.t td{border:0;padding:3px 10px}
   .kpi .val{font-size:1.4rem}
 }
+/* phones: nothing may be wider than the screen (the 14-day chart used to stretch the home page) */
+@media (max-width:600px){
+  .grid>*,.two>*,.content form>*{min-width:0}.grid>.card{margin-top:0}
+  .content input,.content select,.content textarea{max-width:100%}.anav a{text-align:center}
+  .top{position:static;gap:8px}.top h1{font-size:1.25rem;width:100%}.top .sp{display:none}.pill-btn{padding:7px 11px;font-size:.8rem}
+  .bars{gap:3px}.bars .b{min-width:0}.bars .b:nth-child(odd) small{visibility:hidden}.bars .b em{font-size:.48rem}.bars .b small{font-size:.62rem}
+}
+.oc .foot,.oc .acts{flex-wrap:wrap}
 @media print{.side,.top,.no-print{display:none!important}}
 
 /* forms inside the admin (item editor, settings) */

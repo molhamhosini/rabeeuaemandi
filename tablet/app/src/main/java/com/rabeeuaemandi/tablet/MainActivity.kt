@@ -61,9 +61,12 @@ class MainActivity : Activity() {
         private const val JS_AFTER = """
             (function () {
               if (window.__rabee) return; window.__rabee = true;
+              // phones: same rules as in the site's admin.css, for when the live site does not have them yet
+              var PHONE = '@media (max-width:600px){.grid>*,.two>*,.content form>*{min-width:0}.grid>.card{margin-top:0}.content input,.content select,.content textarea{max-width:100%}.anav a{text-align:center}.top{position:static;gap:8px}.top h1{font-size:1.25rem;width:100%}.top .sp{display:none}.pill-btn{padding:7px 11px;font-size:.8rem}.bars{gap:3px}.bars .b{min-width:0}.bars .b:nth-child(odd) small{visibility:hidden}.bars .b em{font-size:.48rem}.bars .b small{font-size:.62rem}}';
               // on a tablet lying down the side menu shrinks to icons, so that all four columns of the board fit
               var css = document.createElement('style');
-              css.textContent = '.oc .foot,.oc .acts{flex-wrap:wrap}@media (min-width:901px) and (max-width:1400px){.adm{grid-template-columns:72px minmax(0,1fr)}' +
+              css.textContent = '.oc .foot,.oc .acts{flex-wrap:wrap}' + PHONE +
+                '@media (min-width:901px) and (max-width:1400px){.adm{grid-template-columns:72px minmax(0,1fr)}' +
                 '.side{padding:14px 8px;overflow-y:auto}.side .brand{padding:0 0 12px;justify-content:center}.side .brand>span,.anav span:not(.badge){display:none}' +
                 '.anav a,.anav button{justify-content:center;position:relative;padding:12px 0}.anav .badge{position:absolute;top:2px;inset-inline-start:4px;margin:0}' +
                 '.content{padding:16px 14px 30px}.top{padding:12px 14px}}';

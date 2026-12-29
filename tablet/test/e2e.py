@@ -103,6 +103,16 @@ assert not ringing(), 'rings without an order'
 assert js("(b=>b.scrollWidth<=b.clientWidth)(document.querySelector('.board'))"), 'a column of the board is cut off'
 time.sleep(2); shot('2-board-empty')
 
+# the same app on a phone: no page is wider than the screen
+sh('wm size 1080x2340'); sh('wm density 480'); time.sleep(3)
+for page in ('', '/board', '/orders'):
+    js(f"location.href='{'/admin' + page}'")
+    wait(f'phone: /admin{page} fits', lambda: js(f"location.pathname==='/admin{page}'&&document.readyState==='complete'&&screen.width<500&&document.documentElement.scrollWidth<=screen.width"), 20)
+    time.sleep(1); shot('phone' + page.replace('/', '-'))
+js("location.href='/admin/board'")
+sh('wm size reset'); sh('wm density reset'); time.sleep(3)
+wait('back on the tablet board', lambda: js("!!document.querySelector('[data-board]')"), 20)
+
 # an order while the screen is off and the app is in the background
 sh('input keyevent KEYCODE_HOME'); time.sleep(1); sh('input keyevent KEYCODE_SLEEP'); time.sleep(3)
 assert 'mWakefulness=Awake' not in sh('dumpsys power'), 'screen should be off'
